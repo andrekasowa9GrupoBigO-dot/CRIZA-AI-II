@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE_URL = typeof window !== 'undefined' ? window.location.origin : '';
+const DEFAULT_API_BASE_URL = import.meta.env?.VITE_API_URL || (import.meta.env?.DEV ? 'http://127.0.0.1:8000' : (typeof window !== 'undefined' ? window.location.origin : ''));
 
 function trimTrailingSlash(value) {
   return String(value || '').replace(/\/+$/, '');

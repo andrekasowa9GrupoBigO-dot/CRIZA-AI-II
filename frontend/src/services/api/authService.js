@@ -558,7 +558,7 @@ function applyAuthenticatedSession(payload) {
     accessToken: payload.access_token,
     user: { id: normalized.id, email: normalized.email, name: normalized.name, avatarUrl: normalized.avatarUrl || '' },
   });
-  return { ...payload, user: normalized, user_id: normalized.id, access_token: payload.access_token };
+  return { ...payload, user: normalized, user_id: normalized.id, email: normalized.email, name: normalized.name, access_token: payload.access_token };
 }
 
 export async function registerAccount({ name, email, password }) {

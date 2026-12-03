@@ -58,36 +58,37 @@ def split_text(text: str, *, chunk_size: int = 1200, overlap: int = 180) -> list
     return chunks
 
 
-async def embed_text(text: str, *, task_type: str) -> list[float]:
+async def embed_texts(texts: list[str], *, task_type: str) -> list[list[float]]:
     if not settings.gemini_api_key:
         raise KnowledgeServiceError("GEMINI_API_KEY não está configurada.")
+    if not texts:
+        return []
     from google import genai
 
     client = genai.Client(api_key=settings.gemini_api_key)
     try:
         response = await client.aio.models.embed_content(
             model=settings.embedding_model,
-            contents=text,
+            contents=texts,
             config=types.EmbedContentConfig(
                 task_type=task_type,
                 output_dimensionality=768,
             ),
         )
-        if not response.embeddings or not response.embeddings[0].values:
-            raise KnowledgeServiceError("O serviço de embeddings devolveu um resultado vazio.")
-        vector = list(response.embeddings[0].values)
-        if len(vector) != 768:
-            raise KnowledgeServiceError(
-                f"Dimensão de embedding inesperada: {len(vector)}; esperada: 768."
-            )
-        return vector
+        vectors = [list(item.values or []) for item in (response.embeddings or [])]
+        if len(vectors) != len(texts) or any(len(vector) != 768 for vector in vectors):
+            raise KnowledgeServiceError("O serviço de embeddings devolveu vectores incompletos ou com dimensão diferente de 768.")
+        return vectors
     except KnowledgeServiceError:
         raise
     except Exception as exc:
-        raise KnowledgeServiceError("Falha ao gerar embedding com o serviço Gemini.") from exc
+        raise KnowledgeServiceError("Falha ao gerar embeddings com o serviço Gemini.") from exc
     finally:
         await client.aio.aclose()
 
+
+async def embed_text(text: str, *, task_type: str) -> list[float]:
+    return (await embed_texts([text], task_type=task_type))[0]
 
 async def ingest_document(
     db: AsyncSession, *, filename: str, content: bytes, category: str = "Clínica"
@@ -111,18 +112,22 @@ async def ingest_document(
     await db.flush()
 
     rows = []
-    for index, chunk in enumerate(chunks):
-        vector = await embed_text(chunk, task_type="RETRIEVAL_DOCUMENT")
-        rows.append(
-            KnowledgeChunk(
-                document_id=document.id,
-                chunk_index=index,
-                text=chunk,
-                embedding=vector,
-                agent_name="global",
-                chunk_metadata={"filename": filename, "category": category},
+    # Batch embeddings to reduce API overhead while keeping requests bounded.
+    for batch_start in range(0, len(chunks), 32):
+        batch = chunks[batch_start : batch_start + 32]
+        vectors = await embed_texts(batch, task_type="RETRIEVAL_DOCUMENT")
+        for offset, (chunk, vector) in enumerate(zip(batch, vectors)):
+            index = batch_start + offset
+            rows.append(
+                KnowledgeChunk(
+                    document_id=document.id,
+                    chunk_index=index,
+                    text=chunk,
+                    embedding=vector,
+                    agent_name="global",
+                    chunk_metadata={"filename": filename, "category": category},
+                )
             )
-        )
     db.add_all(rows)
     await db.commit()
     return {

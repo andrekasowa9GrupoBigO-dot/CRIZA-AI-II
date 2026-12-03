@@ -7,7 +7,7 @@ from app.core.model_gateway import ModelUnavailableError
 from app.db.session import get_db
 from app.db.models import ConversationMessage, ConversationSession
 from app.repositories.conversations import save_exchange
-from app.schemas import AgentAskRequest, AgentAskResponse
+from app.schemas import AgentAskRequest, AgentAskResponse, ChatMessageRequest
 from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
 
 router = APIRouter(prefix="/agents", tags=["AI Agents"])
@@ -107,3 +107,56 @@ async def delete_agent_history(session_id: str, db: AsyncSession = Depends(get_d
     except SQLAlchemyError as exc:
         await db.rollback()
         raise HTTPException(status_code=503, detail="Não foi possível limpar o histórico.") from exc
+
+
+@router.post("/../chat/message", include_in_schema=False)
+async def legacy_chat_message(payload: ChatMessageRequest, db: AsyncSession = Depends(get_db)):
+    """Temporary compatibility route for the existing chat frontend; served by FastAPI."""
+    conversation_id = payload.conversation_id
+    context = {
+        "history": [
+            item for item in payload.history
+            if isinstance(item, dict)
+            and item.get("role") in {"user", "assistant"}
+            and item.get("content")
+        ][-12:],
+        "student_profile": payload.student_profile,
+        "system_instruction": payload.system_instruction,
+        "anatomy_context": payload.anatomy_context,
+        "agent_name": payload.agent_name,
+    }
+    try:
+        knowledge = await retrieve_knowledge(db, payload.message, top_k=5)
+        context["knowledge"] = knowledge
+        result = await criza_graph.ainvoke({
+            "query": payload.message,
+            "session_id": conversation_id,
+            "target_agent": None,
+            "context": context,
+        })
+        response_text = result["response"]
+        await save_exchange(
+            db,
+            external_session_id=conversation_id,
+            user_query=payload.message,
+            assistant_response=response_text,
+            agents_used=list(result.get("outputs", {}).keys()),
+        )
+        return {
+            "response": response_text,
+            "conversation_id": conversation_id,
+            "agents_used": list(result.get("outputs", {}).keys()),
+            "mode": "coordinated",
+        }
+    except KnowledgeServiceError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="O sistema de conhecimento não está disponível.") from exc
+    except ModelUnavailableError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Não foi possível guardar a conversa.") from exc
+    except Exception as exc:
+        await db.rollback()
+        raise HTTPException(status_code=500, detail="Erro interno no chat.") from exc

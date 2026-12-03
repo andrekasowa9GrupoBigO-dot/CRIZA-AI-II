@@ -1,12 +1,11 @@
+from uuid import uuid4
 from pydantic import BaseModel, Field
-
 
 class AgentAskRequest(BaseModel):
     query: str = Field(min_length=1, max_length=20000)
-    session_id: str = "default"
+    session_id: str = Field(default_factory=lambda: str(uuid4()), max_length=255)
     target_agent: str | None = None
     context: dict = Field(default_factory=dict)
-
 
 class AgentAskResponse(BaseModel):
     response: str

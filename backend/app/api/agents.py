@@ -71,7 +71,7 @@ async def get_agent_history(session_id: str, limit: int = 20, user: UserAccount 
         )
         session = result.scalar_one_or_none()
         if session is None:
-            return {"session_id": session_id, "messages": []}
+            raise HTTPException(status_code=404, detail="Conversa não encontrada.")
         rows = await db.execute(
             select(ConversationMessage)
             .where(ConversationMessage.session_id == session.id)
@@ -98,7 +98,7 @@ async def delete_agent_history(session_id: str, user: UserAccount = Depends(curr
         )
         session = result.scalar_one_or_none()
         if session is None:
-            return {"session_id": session_id, "status": "cleared", "removed": 0}
+            raise HTTPException(status_code=404, detail="Conversa não encontrada.")
         count_result = await db.execute(
             select(func.count(ConversationMessage.id)).where(ConversationMessage.session_id == session.id)
         )

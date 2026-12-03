@@ -1,15 +1,16 @@
 import uuid
 from datetime import datetime
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, Uuid, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, Uuid, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 class ConversationSession(Base):
     __tablename__ = "conversation_sessions"
+    __table_args__ = (UniqueConstraint("user_id", "external_session_id", name="uq_conversation_sessions_user_external"),)
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    external_session_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    external_session_id: Mapped[str] = mapped_column(String(255), nullable=False)
     user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     title: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

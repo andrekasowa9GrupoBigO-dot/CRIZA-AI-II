@@ -10,7 +10,12 @@
     "dev": "node server.js",
     "build": "npm run build --workspace=criza-frontend",
     "start": "NODE_ENV=production node server.js",
-    "lint": "node --check server.js && node --check server/agents.js && node --check server/rag.js && node --check server/memory.js && node --check server/modelGateway.js"
+    "lint": "node --check server.js && node --check server/agents.js && node --check server/rag.js && node --check server/memory.js && node --check server/modelGateway.js",
+    "dev:frontend": "npm run dev --workspace=criza-frontend",
+    "dev:backend": "cd backend && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "dev:legacy": "node server.js",
+    "start:legacy": "NODE_ENV=production node server.js",
+    "backend:test": "cd backend && python -m pytest -q"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

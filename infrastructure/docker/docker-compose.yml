@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: criza-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: criza
+      POSTGRES_USER: criza
+      POSTGRES_PASSWORD: criza_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - criza_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U criza -d criza"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: criza-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - criza_redis_data:/data
+    command: redis-server --appendonly yes
+
+volumes:
+  criza_postgres_data:
+  criza_redis_data:

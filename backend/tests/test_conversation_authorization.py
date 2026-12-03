@@ -1,6 +1,12 @@
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.db.models import ConversationSession
+from app.repositories.conversations import save_exchange
 
 
 def test_private_conversation_endpoints_require_bearer_authentication():
@@ -24,19 +30,17 @@ def test_health_and_agent_catalog_remain_public():
     assert client.get("/api/health").status_code == 200
     assert client.get("/api/agents").status_code == 200
 
-from unittest.mock import AsyncMock, Mock
-from uuid import uuid4
-
-import pytest
-
-from app.repositories.conversations import save_exchange
-
 
 @pytest.mark.asyncio
 async def test_save_exchange_creates_session_for_authenticated_owner():
     user_id = uuid4()
-    db = AsyncMock()
-    db.execute.return_value = Mock(scalar_one_or_none=Mock(return_value=None))
+    db = Mock()
+    db.execute = AsyncMock(return_value=Mock(scalar_one_or_none=Mock(return_value=None)))
+    db.flush = AsyncMock()
+    db.commit = AsyncMock()
+    db.refresh = AsyncMock()
+    db.add = Mock()
+    db.add_all = Mock()
 
     await save_exchange(
         db,
@@ -50,7 +54,7 @@ async def test_save_exchange_creates_session_for_authenticated_owner():
     created_session = next(
         call.args[0]
         for call in db.add.call_args_list
-        if call.args and call.args[0].__class__.__name__ == "ConversationSession"
+        if call.args and isinstance(call.args[0], ConversationSession)
     )
     assert created_session.user_id == user_id
     assert created_session.external_session_id == "same-browser-session"

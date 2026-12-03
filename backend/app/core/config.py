@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     app_name: str = "CRIZA AI API"
     environment: str = "development"
     api_v1_prefix: str = "/api"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
     ai_provider: str = "gemini"

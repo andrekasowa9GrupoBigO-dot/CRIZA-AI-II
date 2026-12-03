@@ -56,3 +56,21 @@ Set GEMINI_API_KEY in backend/.env. Never commit credentials. The API generates 
 ## Validation
 
 This change has not been executed against a live PostgreSQL instance in this editing environment. Apply migrations and run integration tests locally before using it beyond development.
+
+
+## Knowledge RAG (Phase 3)
+
+- Upload endpoint: `POST /api/knowledge/documents` (multipart form: `file`, optional `category`).
+- Upload requires the `X-Knowledge-Key` header. Configure `KNOWLEDGE_INGEST_API_KEY` with a strong secret before enabling ingestion. Do not expose this key in browser-side JavaScript.
+- Supported formats: text-based PDF, TXT and Markdown; maximum upload size is 15 MB. Scanned PDFs require OCR and are rejected when no text can be extracted.
+- Search endpoint: `POST /api/knowledge/search` with JSON `{"query":"...","top_k":5}`.
+- `POST /api/agents/ask` embeds the question, retrieves up to five nearest knowledge chunks from pgvector and supplies those chunks as context to the selected LangGraph specialist.
+- Embeddings use `gemini-embedding-001` with output dimensionality 768 to match the existing `VECTOR(768)` column. Document and query tasks use their respective retrieval task types.
+- The existing `sources`, `knowledge_documents` and `knowledge_chunks` tables from SQL migrations 001/002 are reused. No duplicate vector table is introduced.
+
+### RAG operational notes
+
+1. Apply SQL migrations 001–004 to the target PostgreSQL database before using these endpoints.
+2. Configure `GEMINI_API_KEY`, `DATABASE_URL` and `KNOWLEDGE_INGEST_API_KEY` in the backend environment.
+3. Keep document ingestion behind a trusted server-side/admin workflow. The ingestion key must never be shipped to the public frontend.
+4. Validate the integration against a real PostgreSQL/pgvector database and a valid Gemini API key before production use. Runtime tests have not been executed by this change.

@@ -1,12 +1,20 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
 from app.db.models import ConversationMessage, ConversationSession
 
-async def save_exchange(db: AsyncSession, *, external_session_id: str, user_query: str, assistant_response: str, agents_used: list[str]) -> ConversationSession:
-    result = await db.execute(select(ConversationSession).where(ConversationSession.external_session_id == external_session_id).with_for_update())
+async def save_exchange(db: AsyncSession, *, user_id: UUID, external_session_id: str, user_query: str, assistant_response: str, agents_used: list[str]) -> ConversationSession:
+    result = await db.execute(
+        select(ConversationSession)
+        .where(
+            ConversationSession.user_id == user_id,
+            ConversationSession.external_session_id == external_session_id,
+        )
+        .with_for_update()
+    )
     session = result.scalar_one_or_none()
     if session is None:
-        session = ConversationSession(external_session_id=external_session_id)
+        session = ConversationSession(user_id=user_id, external_session_id=external_session_id)
         db.add(session)
         await db.flush()
     else:

@@ -3,9 +3,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.graph import criza_graph
+from app.api.auth import current_user
 from app.core.model_gateway import ModelUnavailableError
 from app.db.session import get_db
-from app.db.models import ConversationMessage, ConversationSession
+from app.db.models import ConversationMessage, ConversationSession, UserAccount
 from app.repositories.conversations import save_exchange
 from app.schemas import AgentAskRequest, AgentAskResponse, ChatMessageRequest
 from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
@@ -35,14 +36,14 @@ async def list_agents():
 
 
 @router.post("/ask", response_model=AgentAskResponse)
-async def ask_agents(payload: AgentAskRequest, db: AsyncSession = Depends(get_db)) -> AgentAskResponse:
+async def ask_agents(payload: AgentAskRequest, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)) -> AgentAskResponse:
     try:
         knowledge = await retrieve_knowledge(db, payload.query, top_k=5)
         agent_context = {**payload.context, "knowledge": knowledge}
         result = await criza_graph.ainvoke({"query": payload.query, "session_id": payload.session_id, "target_agent": payload.target_agent, "context": agent_context})
         agents_used = list(result.get("outputs", {}).keys())
         response_text = result["response"]
-        await save_exchange(db, external_session_id=payload.session_id, user_query=payload.query, assistant_response=response_text, agents_used=agents_used)
+        await save_exchange(db, user_id=user.id, external_session_id=payload.session_id, user_query=payload.query, assistant_response=response_text, agents_used=agents_used)
         return AgentAskResponse(response=response_text, mode="direct" if payload.target_agent else "coordinated", session_id=payload.session_id, agents_used=agents_used, validation_notes=result.get("validation_notes", []))
     except KnowledgeServiceError as exc:
         await db.rollback()
@@ -62,15 +63,15 @@ async def ask_agents(payload: AgentAskRequest, db: AsyncSession = Depends(get_db
 
 
 @router.get("/history/{session_id}")
-async def get_agent_history(session_id: str, limit: int = 20, db: AsyncSession = Depends(get_db)):
+async def get_agent_history(session_id: str, limit: int = 20, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Return persisted messages using the response shape expected by the legacy client."""
     try:
         result = await db.execute(
-            select(ConversationSession).where(ConversationSession.external_session_id == session_id)
+            select(ConversationSession).where(ConversationSession.external_session_id == session_id, ConversationSession.user_id == user.id)
         )
         session = result.scalar_one_or_none()
         if session is None:
-            return {"session_id": session_id, "messages": []}
+            raise HTTPException(status_code=404, detail="Conversa não encontrada.")
         rows = await db.execute(
             select(ConversationMessage)
             .where(ConversationMessage.session_id == session.id)
@@ -89,15 +90,15 @@ async def get_agent_history(session_id: str, limit: int = 20, db: AsyncSession =
 
 
 @router.delete("/history/{session_id}")
-async def delete_agent_history(session_id: str, db: AsyncSession = Depends(get_db)):
+async def delete_agent_history(session_id: str, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Delete one persisted conversation and its messages."""
     try:
         result = await db.execute(
-            select(ConversationSession).where(ConversationSession.external_session_id == session_id)
+            select(ConversationSession).where(ConversationSession.external_session_id == session_id, ConversationSession.user_id == user.id)
         )
         session = result.scalar_one_or_none()
         if session is None:
-            return {"session_id": session_id, "status": "cleared", "removed": 0}
+            raise HTTPException(status_code=404, detail="Conversa não encontrada.")
         count_result = await db.execute(
             select(func.count(ConversationMessage.id)).where(ConversationMessage.session_id == session.id)
         )
@@ -111,7 +112,7 @@ async def delete_agent_history(session_id: str, db: AsyncSession = Depends(get_d
 
 
 @chat_router.post("/message")
-async def legacy_chat_message(payload: ChatMessageRequest, db: AsyncSession = Depends(get_db)):
+async def legacy_chat_message(payload: ChatMessageRequest, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Temporary compatibility route for the existing chat frontend; served by FastAPI."""
     conversation_id = payload.conversation_id
     context = {
@@ -138,6 +139,7 @@ async def legacy_chat_message(payload: ChatMessageRequest, db: AsyncSession = De
         response_text = result["response"]
         await save_exchange(
             db,
+            user_id=user.id,
             external_session_id=conversation_id,
             user_query=payload.message,
             assistant_response=response_text,

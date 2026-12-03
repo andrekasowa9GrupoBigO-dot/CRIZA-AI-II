@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../../config/env.js';
+import { authStore } from '../../stores/auth/authStore.js';
 
 export const API_URL = API_BASE_URL;
 
@@ -12,6 +13,7 @@ export async function apiRequest(path, options = {}) {
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
+        ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
         ...(options.headers || {}),
       },
     });

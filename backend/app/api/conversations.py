@@ -2,15 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.db.models import ConversationMessage, ConversationSession
+from app.db.models import ConversationMessage, ConversationSession, UserAccount
+from app.api.auth import current_user
 from app.db.session import get_db
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 @router.get("/{session_id}")
-async def read_conversation(session_id: str, db: AsyncSession = Depends(get_db)):
+async def read_conversation(session_id: str, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     try:
-        result = await db.execute(select(ConversationSession).where(ConversationSession.external_session_id == session_id))
+        result = await db.execute(select(ConversationSession).where(ConversationSession.external_session_id == session_id, ConversationSession.user_id == user.id))
         session = result.scalar_one_or_none()
         if session is None:
             raise HTTPException(status_code=404, detail="Conversa não encontrada.")

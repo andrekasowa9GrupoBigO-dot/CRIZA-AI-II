@@ -1,5 +1,6 @@
-import { API_BASE_URL, WS_BASE_URL } from '../config/env.js';
+import { API_BASE_URL } from '../config/env.js';
 import { getCurrentStoredUser } from './api/authService.js';
+import { authStore } from '../stores/auth/authStore.js';
 
 const DEFAULT_TIMEOUT_MS = 120000;
 
@@ -36,7 +37,10 @@ export async function askMultiAgent({
   try {
     const response = await fetch(`${API_BASE_URL}/api/agents/ask`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
+      },
       signal: controller.signal,
       body: JSON.stringify({
         query: cleanQuery,
@@ -76,15 +80,15 @@ export async function askMultiAgent({
   }
 }
 
-function wsUrl(sessionId) {
-  return `${WS_BASE_URL}/ws/agents/${encodeURIComponent(sessionId || 'default')}`;
-}
-
 async function httpJson(path, options = {}) {
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
+        ...(options.headers || {}),
+      },
     });
     if (!response.ok) {
       let detail = '';
@@ -103,108 +107,13 @@ async function httpJson(path, options = {}) {
   }
 }
 
-export async function askMultiAgentRealtime({
-  query,
-  sessionId = 'default',
-  targetAgent = null,
-  context = {},
-  onProgress = null,
-  timeoutMs = DEFAULT_TIMEOUT_MS,
-  signal = null,
-} = {}) {
-  const cleanQuery = String(query ?? '').trim();
-  if (!cleanQuery) {
-    throw new Error('Escreva uma pergunta antes de enviar ao sistema multiagente.');
-  }
+export async function askMultiAgentRealtime(options = {}) {
+  const { onProgress, ...request } = options;
 
-  const enrichedContext = withStudentProfile(context);
-
-  return new Promise((resolve, reject) => {
-    let socket = null;
-    let settled = false;
-    let cancelled = false;
-    let timer = null;
-
-    const abortError = () => {
-      const error = new Error('Pedido cancelado pelo utilizador.');
-      error.name = 'AbortError';
-      return error;
-    };
-
-    const cancel = () => {
-      if (settled || cancelled) return;
-      cancelled = true;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      try { socket?.close(); } catch (_) {}
-      signal?.removeEventListener('abort', cancel);
-      reject(abortError());
-    };
-
-    if (signal) {
-      if (signal.aborted) {
-        cancel();
-        return;
-      }
-      signal.addEventListener('abort', cancel, { once: true });
-    }
-
-    const settleWithFallback = () => {
-      if (settled || cancelled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      signal?.removeEventListener('abort', cancel);
-      try { socket?.close(); } catch (_) {}
-      askMultiAgent({ query: cleanQuery, sessionId, targetAgent, context: enrichedContext, timeoutMs, signal })
-        .then(resolve)
-        .catch(reject);
-    };
-
-    try {
-      socket = new WebSocket(wsUrl(sessionId));
-    } catch (_) {
-      settleWithFallback();
-      return;
-    }
-
-    timer = setTimeout(settleWithFallback, timeoutMs);
-
-    socket.onopen = () => {
-      socket.send(JSON.stringify({
-        query: cleanQuery,
-        target_agent: targetAgent || null,
-        context: enrichedContext,
-      }));
-    };
-
-    socket.onmessage = (event) => {
-      let payload = null;
-      try { payload = JSON.parse(event.data); } catch (_) { return; }
-      if (!payload || typeof payload !== 'object') return;
-      if (payload.type === 'result') {
-        if (settled || cancelled) return;
-        settled = true;
-        if (timer) clearTimeout(timer);
-        signal?.removeEventListener('abort', cancel);
-        try { socket.close(); } catch (_) {}
-        resolve(payload.data);
-        return;
-      }
-      if (payload.type === 'error') {
-        if (settled || cancelled) return;
-        settled = true;
-        if (timer) clearTimeout(timer);
-        signal?.removeEventListener('abort', cancel);
-        try { socket.close(); } catch (_) {}
-        reject(new Error(payload.message || 'Falha na comunicação em tempo real.'));
-        return;
-      }
-      if (typeof onProgress === 'function') onProgress(payload);
-    };
-
-    socket.onerror = () => settleWithFallback();
-    socket.onclose = () => settleWithFallback();
-  });
+  // Until C0.3 defines an authenticated WebSocket handshake, use the
+  // authenticated FastAPI HTTP contract instead of the legacy WS endpoint.
+  // Streaming progress is temporarily unavailable in this compatibility path.
+  return askMultiAgent(request);
 }
 
 export function getSessionHistory(sessionId) {

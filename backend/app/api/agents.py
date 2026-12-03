@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.graph import criza_graph
 from app.core.model_gateway import ModelUnavailableError
 from app.db.session import get_db
+from app.db.models import ConversationMessage, ConversationSession
 from app.repositories.conversations import save_exchange
 from app.schemas import AgentAskRequest, AgentAskResponse
 from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
@@ -56,3 +58,52 @@ async def ask_agents(payload: AgentAskRequest, db: AsyncSession = Depends(get_db
     except Exception as exc:
         await db.rollback()
         raise HTTPException(status_code=500, detail="Erro interno na execução dos agentes.") from exc
+
+
+@router.get("/history/{session_id}")
+async def get_agent_history(session_id: str, limit: int = 20, db: AsyncSession = Depends(get_db)):
+    """Return persisted messages using the response shape expected by the legacy client."""
+    try:
+        result = await db.execute(
+            select(ConversationSession).where(ConversationSession.external_session_id == session_id)
+        )
+        session = result.scalar_one_or_none()
+        if session is None:
+            return {"session_id": session_id, "messages": []}
+        rows = await db.execute(
+            select(ConversationMessage)
+            .where(ConversationMessage.session_id == session.id)
+            .order_by(ConversationMessage.created_at.asc())
+            .limit(max(1, min(limit, 100)))
+        )
+        return {
+            "session_id": session_id,
+            "messages": [
+                {"role": item.role, "content": item.content, "agent_name": item.agent_name, "metadata": item.message_metadata}
+                for item in rows.scalars().all()
+            ],
+        }
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Base de dados indisponível.") from exc
+
+
+@router.delete("/history/{session_id}")
+async def delete_agent_history(session_id: str, db: AsyncSession = Depends(get_db)):
+    """Delete one persisted conversation and its messages."""
+    try:
+        result = await db.execute(
+            select(ConversationSession).where(ConversationSession.external_session_id == session_id)
+        )
+        session = result.scalar_one_or_none()
+        if session is None:
+            return {"session_id": session_id, "status": "cleared", "removed": 0}
+        count_result = await db.execute(
+            select(func.count(ConversationMessage.id)).where(ConversationMessage.session_id == session.id)
+        )
+        removed = int(count_result.scalar_one())
+        await db.delete(session)
+        await db.commit()
+        return {"session_id": session_id, "status": "cleared", "removed": removed}
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Não foi possível limpar o histórico.") from exc

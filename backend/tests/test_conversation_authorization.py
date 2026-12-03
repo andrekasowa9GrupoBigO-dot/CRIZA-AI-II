@@ -23,3 +23,38 @@ def test_health_and_agent_catalog_remain_public():
 
     assert client.get("/api/health").status_code == 200
     assert client.get("/api/agents").status_code == 200
+
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
+
+import pytest
+
+from app.repositories.conversations import save_exchange
+
+
+@pytest.mark.asyncio
+async def test_save_exchange_creates_session_for_authenticated_owner():
+    user_id = uuid4()
+    db = AsyncMock()
+    db.execute.return_value = Mock(scalar_one_or_none=Mock(return_value=None))
+
+    await save_exchange(
+        db,
+        user_id=user_id,
+        external_session_id="same-browser-session",
+        user_query="Pergunta",
+        assistant_response="Resposta",
+        agents_used=["tutor"],
+    )
+
+    created_session = next(
+        call.args[0]
+        for call in db.add.call_args_list
+        if call.args and call.args[0].__class__.__name__ == "ConversationSession"
+    )
+    assert created_session.user_id == user_id
+    assert created_session.external_session_id == "same-browser-session"
+
+    query = db.execute.call_args.args[0]
+    filtered_columns = {criterion.left.name for criterion in query.whereclause.clauses}
+    assert {"user_id", "external_session_id"}.issubset(filtered_columns)

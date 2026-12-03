@@ -1,5 +1,6 @@
 import { API_BASE_URL, WS_BASE_URL } from '../config/env.js';
 import { getCurrentStoredUser } from './api/authService.js';
+import { authStore } from '../stores/auth/authStore.js';
 
 const DEFAULT_TIMEOUT_MS = 120000;
 
@@ -36,7 +37,10 @@ export async function askMultiAgent({
   try {
     const response = await fetch(`${API_BASE_URL}/api/agents/ask`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
+      },
       signal: controller.signal,
       body: JSON.stringify({
         query: cleanQuery,
@@ -84,7 +88,11 @@ async function httpJson(path, options = {}) {
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
+        ...(options.headers || {}),
+      },
     });
     if (!response.ok) {
       let detail = '';

@@ -1,3 +1,5 @@
+from fastapi.testclient import TestClient
+
 from app.main import app
 
 
@@ -13,7 +15,13 @@ def registered_routes():
 
 def test_fastapi_exposes_legacy_health_and_agent_routes():
     routes = registered_routes()
-    assert ("GET", "/api/health") in routes
+    # The canonical health endpoint is documented; the legacy alias is
+    # intentionally excluded from OpenAPI and must be checked over HTTP.
+    assert ("GET", "/health") in routes
+    response = TestClient(app).get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
     assert ("GET", "/api/agents") in routes
     assert ("POST", "/api/agents/ask") in routes
     assert ("POST", "/api/chat/message") in routes

@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    embedding_model: str = "gemini-embedding-001"
+    knowledge_ingest_api_key: str = ""
+    knowledge_max_file_bytes: int = 15728640
     ai_provider: str = "gemini"
     database_url: str = "postgresql+asyncpg://criza:criza_dev@localhost:5432/criza"
     redis_url: str = "redis://localhost:6379/0"

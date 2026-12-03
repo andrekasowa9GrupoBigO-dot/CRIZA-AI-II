@@ -47,7 +47,7 @@ async def search_knowledge(
 ):
     try:
         matches = await retrieve_knowledge(db, payload.query, top_k=payload.top_k)
-        return {"query": payload.query, "matches": matches, "count": len(matches)}
+        return {"query": payload.query, "matches": matches, "results": matches, "count": len(matches)}
     except KnowledgeServiceError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

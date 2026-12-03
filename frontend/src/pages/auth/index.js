@@ -99,7 +99,7 @@ export default function renderAuth(rootElement) {
                 <span class="auth-input-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
                 </span>
-                <input id="auth-password" type="password" name="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" required minlength="6" />
+                <input id="auth-password" type="password" name="password" autocomplete="current-password" placeholder="Mínimo 10 caracteres" required minlength="10" />
                 <button
                   type="button"
                   class="auth-password-toggle"
@@ -293,8 +293,8 @@ export default function renderAuth(rootElement) {
       showError('Introduza um endereço de e-mail válido.', emailInput);
       return;
     }
-    if (payload.password.length < 6) {
-      showError('A palavra-passe deve ter pelo menos 6 caracteres.', passwordInput);
+    if (mode === 'register' && payload.password.length < 10) {
+      showError('A palavra-passe deve ter pelo menos 10 caracteres.', passwordInput);
       return;
     }
 

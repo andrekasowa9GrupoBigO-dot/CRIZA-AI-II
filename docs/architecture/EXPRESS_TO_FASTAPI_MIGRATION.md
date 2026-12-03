@@ -130,9 +130,11 @@ O identificador `X-Criza-User-Id` usado nas simulações clínicas não é prova
 - [ ] Fixar contratos de request/response e códigos de erro em testes.
 
 ### Fase B — Núcleo de API e persistência
+
+**Actualização:** foi adicionada autenticação FastAPI com contas PostgreSQL, passwords derivadas por PBKDF2-HMAC-SHA256 com salt aleatório, tokens opacos com hash SHA-256 armazenado e expiração de 14 dias. Os endpoints de perfil e onboarding exigem Bearer token e só permitem acesso ao próprio utilizador. O frontend passou a usar os endpoints FastAPI para registo, login, logout e consulta de perfis. A autenticação Google simulada foi desactivada: OAuth real continua por integrar. A migração de contas antigas de localStorage não é automática.
 - [ ] Unificar health, catálogo de agentes, chat, histórico e conversas.
 - [ ] Completar RAG: ingestão texto/PDF, listagem, pesquisa, feedback e eliminação.
-- [ ] Implementar autenticação e perfis com persistência e ownership.
+- [x] Implementar autenticação local persistente, sessões bearer, perfis e onboarding com ownership (primeira versão; falta migração dos utilizadores locais existentes).
 - [ ] Definir migração dos ficheiros JSON antes de mudar o tráfego.
 
 ### Fase C — Funcionalidades especializadas
@@ -180,3 +182,22 @@ A auditoria inicial foi feita sobre os ficheiros da branch `main`, incluindo:
 - `package.json` e `backend/requirements.txt`.
 
 Esta matriz é um inventário de código, não prova de que todos os endpoints sejam chamados em runtime. A confirmação final de uso deve ser feita por pesquisa de referências e testes end-to-end.
+
+
+## 8. Autenticação FastAPI — primeira implementação
+
+Rotas adicionadas:
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+- `GET /api/auth/profiles`
+- `GET /api/profile/{user_id}`
+- `GET /api/profile/by-email`
+- `PUT /api/profile/{user_id}`
+- `GET /api/onboarding/{user_id}`
+- `PUT /api/onboarding/{user_id}`
+
+A migração Alembic `0002_auth_accounts` cria `user_accounts` e `auth_sessions`. Aplicar no ambiente de backend com `alembic upgrade head` antes de utilizar as novas rotas.
+
+**Limitações deliberadas:** o endpoint de perfis devolve apenas a conta autenticada; não existe ainda suporte a múltiplos perfis/troca de conta no servidor. Login social Google não está implementado. Não existe migração automática dos utilizadores antigos guardados no navegador. O token é opaco, guardado no cliente como Bearer token, e deve ser transmitido apenas por HTTPS em produção.

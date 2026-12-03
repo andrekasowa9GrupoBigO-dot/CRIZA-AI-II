@@ -665,3 +665,80 @@ Este quadro é um resumo de orientação e não substitui testes ou inspecção 
   <strong>CRIZA AI</strong><br/>
   Conhecimento, tecnologia e aprendizagem para estudantes de Medicina.
 </p>
+
+## 18. Recursos anatómicos 3D — Z-Anatomy
+
+O repositório contém um conjunto de recursos anatómicos para o **Laboratório 3D (CRIZA LAB)**, organizados em `resources/z-anatomy/`. Esta pasta reúne os ficheiros de origem extraídos, documentação técnica, inventários, relatórios de exportação e modelos 3D em formato GLB.
+
+### Estrutura dos recursos
+
+```text
+resources/
+└── z-anatomy/
+    ├── documentation/
+    │   ├── INVENTARIO_ESTRUTURAL_Z_ANATOMY.json
+    │   ├── SISTEMAS_ANATOMICOS.json
+    │   ├── RELATORIO_FASE_1_AUDITORIA_Z_ANATOMY.md
+    │   ├── RELATORIO_FASE_2_EXPORTACAO.json
+    │   └── LICENSE_CRIZA_LAB.md
+    ├── exports/
+    │   ├── cardiovascular/
+    │   ├── muscular/
+    │   ├── nervous/
+    │   ├── skeletal/
+    │   ├── visceral/
+    │   └── metadata/
+    │       └── z_anatomy_index.json
+    ├── exports_fixed/
+    │   └── (exportações corrigidas)
+    └── extracted/
+        ├── Z-Anatomy/
+        ├── Z-Biomechanics/
+        ├── TA2.csv
+        ├── CheatSheet.png
+        └── License.txt
+```
+
+### Modelos GLB disponíveis
+
+Os modelos exportados foram separados em módulos anatómicos para permitir carregamento selectivo:
+
+| Sistema | Recursos |
+|---|---|
+| Cardiovascular | `heart_detailed.glb`, `systemic_vessels.glb` |
+| Muscular | `muscles_head_neck.glb`, `muscles_trunk.glb`, `muscles_limbs.glb` |
+| Nervoso | `brain_cortex.glb`, `peripheral_nerves.glb` |
+| Esquelético | `skeleton_axial.glb`, `skeleton_appendicular.glb` |
+| Visceral | `digestive_tract.glb`, `respiratory_system.glb`, `urogenital_system.glb` |
+
+O índice `resources/z-anatomy/exports/metadata/z_anatomy_index.json` descreve módulos e metadados das estruturas anatómicas, incluindo termos em português e latim quando disponíveis.
+
+### Documentação, inventário e exportação
+
+A pasta `resources/z-anatomy/documentation/` contém:
+- **Inventário estrutural:** descreve objectos, malhas, vértices, polígonos e materiais analisados.
+- **Sistemas anatómicos:** apresenta a distribuição das estruturas por sistema.
+- **Relatório de auditoria da Fase 1:** regista a análise do conjunto de origem e os cuidados técnicos de preparação.
+- **Relatório de exportação da Fase 2:** regista os 12 módulos exportados e as respectivas métricas.
+- **Licenciamento:** documenta fontes, atribuições e condições de uso dos recursos.
+
+O inventário registado descreve 7.184 objectos, 2.910 malhas e aproximadamente 2,06 milhões de polígonos no material analisado. O relatório de exportação regista 12 módulos e 10,41 MB no conjunto exportado. Estes valores representam os relatórios existentes no repositório e não constituem uma medição de desempenho em execução.
+
+### Origem e licenciamento
+
+O ficheiro `resources/z-anatomy/documentation/LICENSE_CRIZA_LAB.md` identifica o Z-Anatomy e BodyParts3D como fontes dos modelos e dados anatómicos. A documentação indica CC BY-SA 4.0 para os modelos derivados do Z-Anatomy e assinala componentes de terceiros com licenças próprias.
+
+Antes de redistribuir, modificar ou publicar qualquer modelo, consultar:
+- [Atribuição e licenciamento do CRIZA LAB](resources/z-anatomy/documentation/LICENSE_CRIZA_LAB.md)
+- [Documentação extraída do Z-Anatomy](resources/z-anatomy/extracted/Readme.md)
+- [Ficheiro de licença do conteúdo extraído](resources/z-anatomy/extracted/License.txt)
+- [Z-Anatomy — repositório original](https://github.com/Z-Anatomy/Models-of-human-anatomy)
+
+Não assumir que todos os componentes têm condições idênticas: devem ser respeitadas as licenças específicas de terceiros descritas na documentação.
+
+### Utilização prevista no CRIZA LAB
+
+Os módulos GLB e o índice anatómico são recursos destinados ao visualizador 3D baseado em Three.js. A divisão por sistemas permite que o Laboratório 3D carregue apenas os modelos necessários à experiência seleccionada, em vez de exigir o carregamento de todo o conjunto anatómico.
+
+A presença dos ficheiros no repositório não significa que todos já estejam ligados à interface, que todas as estruturas sejam seleccionáveis ou que o desempenho tenha sido validado em navegadores e dispositivos móveis. A integração do visualizador, interacções, rótulos anatómicos e optimização de runtime deve ser documentada e validada no módulo correspondente.
+

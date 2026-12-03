@@ -43,7 +43,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 - Ask agents: POST http://127.0.0.1:8000/api/agents/ask
 - Read conversation: GET http://127.0.0.1:8000/api/conversations/{session_id}
 
-Set GEMINI_API_KEY in backend/.env. Never commit credentials. The API generates a session_id when omitted; the client must retain the returned ID for subsequent turns.
+Set GEMINI_API_KEY in backend/.env. Never commit credentials. The API generates a unique session_id when omitted or when the legacy shared value 'default' is received. The client must retain the returned ID for subsequent turns.
 
 ## Persistence contract
 

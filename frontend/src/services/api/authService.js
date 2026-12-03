@@ -5,6 +5,11 @@ const USERS_DB_KEY = 'criza_users_db';
 const CURRENT_USER_KEY = 'criza_current_user';
 const USER_KEY_PREFIX = 'criza_user_';
 
+function authHeaders() {
+  const token = authStore.getState().accessToken;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 function readJson(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch (_) { return fallback; }
 }
@@ -414,7 +419,7 @@ export async function syncOnboarding(userId, onboarding, meta = {}) {
   try {
     await fetch(`${API_BASE_URL}/api/onboarding/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({
         onboarding: normalized,
         email: meta.email || users[index]?.email || null,
@@ -453,13 +458,13 @@ export async function hydrateProfileFromBackend(targetUser = null) {
 
   try {
     let remoteProfile = null;
-    const byId = await fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(user.id)}`);
+    const byId = await fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(user.id)}`, { headers: authHeaders() });
     if (byId.ok) {
       const payload = await byId.json();
       remoteProfile = payload?.profile || null;
     }
     if (!remoteProfile && user.email) {
-      const byEmail = await fetch(`${API_BASE_URL}/api/profile/by-email?email=${encodeURIComponent(user.email)}`);
+      const byEmail = await fetch(`${API_BASE_URL}/api/profile/by-email?email=${encodeURIComponent(user.email)}`, { headers: authHeaders() });
       if (byEmail.ok) {
         const payload = await byEmail.json();
         remoteProfile = payload?.profile || null;
@@ -503,7 +508,7 @@ export async function hydrateProfileFromBackend(targetUser = null) {
 export async function fetchRemoteOnboarding(userId) {
   const id = String(userId || getCurrentStoredUser().id);
   try {
-    const resp = await fetch(`${API_BASE_URL}/api/onboarding/${encodeURIComponent(id)}`);
+    const resp = await fetch(`${API_BASE_URL}/api/onboarding/${encodeURIComponent(id)}`, { headers: authHeaders() });
     if (!resp.ok) return null;
     const payload = await resp.json();
     return payload?.onboarding ? normalizeOnboarding(payload.onboarding) : null;

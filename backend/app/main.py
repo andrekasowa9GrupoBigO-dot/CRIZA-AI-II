@@ -11,6 +11,7 @@ app.include_router(agents_router, prefix=settings.api_v1_prefix)
 app.include_router(conversations_router, prefix=settings.api_v1_prefix)
 app.include_router(knowledge_router, prefix=settings.api_v1_prefix)
 
+@app.get("/api/health", tags=["System"], include_in_schema=False)
 @app.get("/health", tags=["System"])
 async def health():
     return {"status": "ok", "service": "criza-api", "environment": settings.environment}

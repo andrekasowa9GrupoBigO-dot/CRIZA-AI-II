@@ -11,6 +11,7 @@ from app.schemas import AgentAskRequest, AgentAskResponse, ChatMessageRequest
 from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
 
 router = APIRouter(prefix="/agents", tags=["AI Agents"])
+chat_router = APIRouter(prefix="/chat", tags=["Chat"])
 
 AGENTS_CATALOG = [
     {"id": "master-agent", "name": "Coordenador Clínico", "specialty": "Orquestração", "description": "Encaminha intenções para os agentes especializados.", "status": "active", "mvp": True},
@@ -109,7 +110,7 @@ async def delete_agent_history(session_id: str, db: AsyncSession = Depends(get_d
         raise HTTPException(status_code=503, detail="Não foi possível limpar o histórico.") from exc
 
 
-@router.post("/../chat/message", include_in_schema=False)
+@chat_router.post("/message")
 async def legacy_chat_message(payload: ChatMessageRequest, db: AsyncSession = Depends(get_db)):
     """Temporary compatibility route for the existing chat frontend; served by FastAPI."""
     conversation_id = payload.conversation_id

@@ -529,58 +529,56 @@ export function updateUserProfile(patch = {}, { syncRemote = true } = {}) {
   return next;
 }
 
-export async function registerAccount({ name, email, password, provider = 'local' }) {
+async function authRequest(path, payload = null, method = 'POST') {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
+    },
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.detail || 'Não foi possível concluir a operação.');
+  return data;
+}
+
+function applyAuthenticatedSession(payload) {
+  const user = payload?.user;
+  if (!payload?.access_token || !user?.id) throw new Error('Resposta de autenticação inválida.');
+  const normalized = withOnboarding(user);
+  syncDbUser(normalized);
+  setCurrentUser(normalized);
+  authStore.setSession({
+    accessToken: payload.access_token,
+    user: { id: normalized.id, email: normalized.email, name: normalized.name, avatarUrl: normalized.avatarUrl || '' },
+  });
+  return { ...payload, user: normalized, user_id: normalized.id, access_token: payload.access_token };
+}
+
+export async function registerAccount({ name, email, password }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   if (!cleanEmail) throw new Error('Indique um email válido.');
-  const users = readUsersDb();
-  const existing = users.find((item) => String(item.email || '').toLowerCase() === cleanEmail);
-  if (existing) {
-    const active = setCurrentUser(existing);
-    hydrateProfileFromBackend(active);
-    return simulatedResponse(active);
-  }
-  const id = String(Date.now());
-  const user = {
-    id,
+  if (String(password || '').length < 10) throw new Error('A palavra-passe deve ter pelo menos 10 caracteres.');
+  const payload = await authRequest('/api/auth/register', {
     name: String(name || cleanEmail.split('@')[0]).trim(),
     email: cleanEmail,
-    password: String(password || ''),
-    provider,
-    avatarUrl: '',
-    onboarding: emptyOnboarding(),
-  };
-  syncDbUser(user);
-  const active = setCurrentUser(user);
-  syncProfileToBackend(active);
-  return simulatedResponse(active);
+    password: String(password),
+    provider: 'local',
+  });
+  return applyAuthenticatedSession(payload);
 }
 
 export async function loginAccount({ email, password }) {
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const user = readUsersDb().find((item) => String(item.email || '').toLowerCase() === cleanEmail);
-  if (!user) throw new Error('Conta não encontrada. Crie uma conta para continuar.');
-  if (user.password && String(password || '') !== String(user.password)) throw new Error('Palavra-passe incorrecta.');
-  const active = setCurrentUser(user);
-  hydrateProfileFromBackend(active);
-  return simulatedResponse(active);
+  const payload = await authRequest('/api/auth/login', {
+    email: String(email || '').trim().toLowerCase(),
+    password: String(password || ''),
+  });
+  return applyAuthenticatedSession(payload);
 }
 
-export async function loginWithGoogleSimulated({ name, email }) {
-  const cleanEmail = String(email || '').trim().toLowerCase() || 'utilizador@google.com';
-  const user = readUsersDb().find((item) => String(item.email || '').toLowerCase() === cleanEmail)
-    || {
-      id: String(Date.now()),
-      name: String(name || 'Utilizador Google').trim(),
-      email: cleanEmail,
-      password: '',
-      provider: 'google',
-      avatarUrl: '',
-      onboarding: emptyOnboarding(),
-    };
-  syncDbUser(user);
-  const active = setCurrentUser(user);
-  hydrateProfileFromBackend(active);
-  return simulatedResponse(active);
+export async function loginWithGoogleSimulated() {
+  throw new Error('A autenticação Google ainda não está integrada. Utilize email e palavra-passe.');
 }
 
 export async function register(data) {
@@ -592,16 +590,21 @@ export async function login(data) {
 }
 
 export async function getAuthProfiles() {
-  return { profiles: readUsersDb().map((item) => ({ id: item.id, name: item.name, email: item.email, avatarUrl: item.avatarUrl || '' })) };
+  const payload = await authRequest('/api/auth/profiles', null, 'GET');
+  return { profiles: payload.profiles || [] };
 }
 
 export async function getCurrentUserProfile() {
-  return getCurrentUser();
+  const payload = await authRequest('/api/auth/me', null, 'GET');
+  return payload.user || null;
 }
 
 export async function logout() {
-  try { localStorage.removeItem(CURRENT_USER_KEY); } catch (_) {}
-  window.dispatchEvent(new CustomEvent('criza:user-changed'));
-  return { ok: true };
+  try {
+    if (authStore.getState().accessToken) await authRequest('/api/auth/logout');
+  } finally {
+    authStore.clearSession();
+    try { localStorage.removeItem(CURRENT_USER_KEY); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('criza:user-changed'));
+  }
 }
-

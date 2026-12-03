@@ -131,18 +131,18 @@ async def profiles(user: UserAccount = Depends(current_user)):
     return {"profiles": [_public_user(user)]}
 
 
+@profile_router.get("/profile/by-email")
+async def get_profile_by_email(email: EmailStr, user: UserAccount = Depends(current_user)):
+    if user.email != str(email).lower():
+        raise HTTPException(status_code=404, detail="Perfil não encontrado.")
+    return {"profile": _public_user(user)}
+
 @profile_router.get("/profile/{user_id}")
 async def get_profile(user_id: UUID, user: UserAccount = Depends(current_user)):
     if user.id != user_id:
         raise HTTPException(status_code=404, detail="Perfil não encontrado.")
     return {"profile": _public_user(user)}
 
-
-@profile_router.get("/profile/by-email")
-async def get_profile_by_email(email: EmailStr, user: UserAccount = Depends(current_user)):
-    if user.email != str(email).lower():
-        raise HTTPException(status_code=404, detail="Perfil não encontrado.")
-    return {"profile": _public_user(user)}
 
 
 @profile_router.put("/profile/{user_id}")

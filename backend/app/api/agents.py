@@ -10,6 +10,27 @@ from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
 
 router = APIRouter(prefix="/agents", tags=["AI Agents"])
 
+AGENTS_CATALOG = [
+    {"id": "master-agent", "name": "Coordenador Clínico", "specialty": "Orquestração", "description": "Encaminha intenções para os agentes especializados.", "status": "active", "mvp": True},
+    {"id": "medical-tutor", "name": "Tutor Médico", "specialty": "Ensino médico", "description": "Apoia estudo clínico e explicação de conceitos.", "status": "active", "mvp": True},
+    {"id": "medical-research", "name": "Investigação Científica", "specialty": "Investigação científica", "description": "Pesquisa e síntese de literatura médica.", "status": "active", "mvp": True},
+    {"id": "anatomy-physiology", "name": "Anatomia e Fisiologia", "specialty": "Anatomia e fisiologia", "description": "Modelos anatómicos e fisiológicos 3D.", "status": "active", "mvp": True},
+    {"id": "clinical-diagnosis", "name": "Diagnóstico Clínico", "specialty": "Diagnóstico clínico", "description": "Organização de raciocínio clínico educativo.", "status": "planned", "mvp": False},
+    {"id": "radiology", "name": "Assistente de Radiologia", "specialty": "Radiologia", "description": "Análise educativa de modalidades de imagem.", "status": "planned", "mvp": False},
+    {"id": "pharmacology", "name": "Especialista em Farmacologia", "specialty": "Farmacologia", "description": "Mecanismos, interações e princípios farmacológicos.", "status": "planned", "mvp": False},
+    {"id": "nursing", "name": "Mentor de Enfermagem", "specialty": "Enfermagem", "description": "Apoio educativo a práticas de enfermagem.", "status": "planned", "mvp": False},
+    {"id": "genetics", "name": "Especialista em Genética", "specialty": "Genética médica", "description": "Conceitos hereditários e variantes genéticas.", "status": "planned", "mvp": False},
+    {"id": "emergency", "name": "Medicina de Emergência", "specialty": "Medicina de emergência", "description": "Priorização clínica educativa em situações agudas.", "status": "planned", "mvp": False},
+    {"id": "surgery", "name": "Assistente de Cirurgia", "specialty": "Cirurgia", "description": "Apoio a anatomia e preparação cirúrgica.", "status": "planned", "mvp": False},
+    {"id": "public-health", "name": "Analista de Saúde Pública", "specialty": "Saúde pública", "description": "Epidemiologia, vigilância e políticas de saúde.", "status": "planned", "mvp": False},
+]
+
+
+@router.get("")
+async def list_agents():
+    return AGENTS_CATALOG
+
+
 @router.post("/ask", response_model=AgentAskResponse)
 async def ask_agents(payload: AgentAskRequest, db: AsyncSession = Depends(get_db)) -> AgentAskResponse:
     try:

@@ -1,6 +1,6 @@
-# CRIZA AI — FastAPI backend
+# CRIZA AI — Backend Python (arquitectura-alvo)
 
-The Python API runs alongside the existing Node.js/Express server. Express remains the active legacy entry point until route and data migration is verified.
+O backend Python/FastAPI é a arquitectura-alvo para novas funcionalidades e para a migração progressiva da lógica de aplicação. O Node.js/Express permanece temporariamente no repositório como implementação legada, para preservar as funcionalidades existentes durante a transição. Não remover nem declarar a migração concluída antes de migrar e validar as rotas e dados necessários.
 
 ## Local setup (Windows PowerShell)
 
@@ -74,3 +74,17 @@ This change has not been executed against a live PostgreSQL instance in this edi
 2. Configure `GEMINI_API_KEY`, `DATABASE_URL` and `KNOWLEDGE_INGEST_API_KEY` in the backend environment.
 3. Keep document ingestion behind a trusted server-side/admin workflow. The ingestion key must never be shipped to the public frontend.
 4. Validate the integration against a real PostgreSQL/pgvector database and a valid Gemini API key before production use. Runtime tests have not been executed by this change.
+
+
+## Direcção da arquitectura
+
+A partir desta etapa, novas funcionalidades de API, domínio, agentes, persistência e RAG devem ser desenvolvidas em `backend/app/`. O frontend Vite deve consumir a API FastAPI. O Express deve ser tratado como legado e mantido apenas para compatibilidade durante a migração.
+
+Comandos a partir da raiz do repositório:
+
+- `npm run dev:frontend` — frontend Vite.
+- `npm run dev:backend` — API FastAPI.
+- `npm run dev:legacy` — Express legado.
+- `npm run backend:test` — testes Python.
+
+Consultar `docs/architecture/TARGET_ARCHITECTURE.md` para o diagrama, responsabilidades e regras de contribuição.

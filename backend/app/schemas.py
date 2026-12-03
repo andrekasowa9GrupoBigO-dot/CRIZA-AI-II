@@ -21,3 +21,8 @@ class AgentAskResponse(BaseModel):
     session_id: str
     agents_used: list[str] = Field(default_factory=list)
     validation_notes: list[str] = Field(default_factory=list)
+
+
+class KnowledgeSearchRequest(BaseModel):
+    query: str = Field(min_length=2, max_length=20000)
+    top_k: int = Field(default=5, ge=1, le=10)

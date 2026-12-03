@@ -1,0 +1,1 @@
+export default function renderIntegrations(rootElement) { rootElement.innerHTML = '<section class="page"><header class="page-header"><div><p class="eyebrow">Conectividade</p><h1>Integrações</h1></div></header><article class="card panel"><p>Integrações externas do ecossistema CRIZA.</p></article></section>'; }

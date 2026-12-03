@@ -1,0 +1,74 @@
+{
+  "sessions": {
+    "clinical-eval-8f8fadec-c76a-49d8-8b80-33ec6898fa91": [
+      {
+        "id": 1,
+        "session_id": "clinical-eval-8f8fadec-c76a-49d8-8b80-33ec6898fa91",
+        "role": "user",
+        "content": "Avalia o desempenho educativo de um estudante de Medicina no caso \"Dor torácica opressiva pós-esforço\" (Cardiologia, Avançado).\n\nPontuação objetiva: 39% (Necessita Revisão).\nNotas por pilar: Anamnese 17%, Exame Físico 35%, Seleção de Exames 27%, Raciocínio 7%, Diagnóstico 100%, Terapêutica 58%.\nDiagnóstico submetido pelo estudante: \"Enfarte agudo do miocárdio com supradesnivelamento de ST (STEMI inferior)\".\nJustificação submetida: \"Dor típica + supra ST DII DIII aVF + troponina elevada\".\nDiagnóstico de referência: \"Enfarte agudo do miocárdio com supradesnivelamento do segmento ST (STEMI inferior).\".\nConduta de referência resumida: \"Monitorização cardíaca contínua, acesso venoso periférico calibroso, ECG seriado e ativação imediata da Via Verde Coronária para angioplastia primária (ICP < 90–120 min); O2 apenas se SpO2 < 90%. Ácido acetilsalicílico 150–300 mg mastigável + inibidor P2Y12 potente (ticagrelor ou prasugrel), anticoagulação (heparina não fracionada ou enoxaparina), morfina apenas se dor refratária e estatinas de alta intensidade.\".\nExames essenciais omitidos: Troponina I de alta sensibilidade, Função renal e ionograma (Cr, Ureia, Na, K).\nExames desnecessários pedidos: Nenhum.\n\nFornece uma análise formativa concisa em Português de Portugal (Markdown limpo) com: 1) Pontos fortes, 2) Explicação clara dos erros/omissões clínicas e 3) Três recomendações práticas de estudo.",
+        "metadata": {
+          "source": "api"
+        },
+        "created_at": "2026-12-02T10:40:21.680Z"
+      },
+      {
+        "id": 2,
+        "session_id": "clinical-eval-8f8fadec-c76a-49d8-8b80-33ec6898fa91",
+        "role": "assistant",
+        "content": "Podemos abordar **Avalia o desempenho educativo de um estudante de Medicina no caso \"Dor torácica opressiva pós-esforço\" (Cardiologia, Avançado). Pontuação ob** em duas frentes com o apoio de **Raciocínio Clínico**:\n\n1. **Fundamento anatómico e fisiológico:** rever as estruturas principais, relações espaciais e mecanismos envolvidos.\n2. **Aplicação clínica e estudo guiado:** relacionar função, sinais e raciocínio prático.\n\n_Este resumo é educativo e não substitui avaliação clínica presencial._\n\nO que gostaria de aprofundar primeiro: o mecanismo, um exemplo clínico ou uma revisão passo a passo?",
+        "metadata": {
+          "mode": "direct",
+          "agent": "clinical_reasoning"
+        },
+        "created_at": "2026-12-02T10:40:21.680Z"
+      }
+    ],
+    "clinical-ea20a2df-8a93-4938-b7c8-7b3da793de0f": [
+      {
+        "id": 3,
+        "session_id": "clinical-ea20a2df-8a93-4938-b7c8-7b3da793de0f",
+        "role": "user",
+        "content": "[Contexto de Simulação Clínica — Etapa 1] Que pistas semiológicas devo priorizar nesta etapa?",
+        "metadata": {
+          "source": "api"
+        },
+        "created_at": "2026-12-02T10:47:16.564Z"
+      },
+      {
+        "id": 4,
+        "session_id": "clinical-ea20a2df-8a93-4938-b7c8-7b3da793de0f",
+        "role": "assistant",
+        "content": "Podemos abordar **[Contexto de Simulação Clínica — Etapa 1] Que pistas semiológicas devo priorizar nesta etapa?** em duas frentes com o apoio de **Competências Clínicas**:\n\n1. **Fundamento anatómico e fisiológico:** rever as estruturas principais, relações espaciais e mecanismos envolvidos.\n2. **Aplicação clínica e estudo guiado:** relacionar função, sinais e raciocínio prático.\n\n_Este resumo é educativo e não substitui avaliação clínica presencial._\n\nO que gostaria de aprofundar primeiro: o mecanismo, um exemplo clínico ou uma revisão passo a passo?",
+        "metadata": {
+          "mode": "direct",
+          "agent": "clinical_skills"
+        },
+        "created_at": "2026-12-02T10:47:16.564Z"
+      }
+    ],
+    "clinical-3c29db54-aa83-4fd8-9d26-9d6b8b99588c": [
+      {
+        "id": 5,
+        "session_id": "clinical-3c29db54-aa83-4fd8-9d26-9d6b8b99588c",
+        "role": "user",
+        "content": "Que pistas devo priorizar nesta etapa?",
+        "metadata": {
+          "source": "api"
+        },
+        "created_at": "2026-12-02T10:49:09.738Z"
+      },
+      {
+        "id": 6,
+        "session_id": "clinical-3c29db54-aa83-4fd8-9d26-9d6b8b99588c",
+        "role": "assistant",
+        "content": "Podemos abordar **Que pistas devo priorizar nesta etapa?** em duas frentes com o apoio de **Competências Clínicas**:\n\n1. **Fundamento anatómico e fisiológico:** rever as estruturas principais, relações espaciais e mecanismos envolvidos.\n2. **Aplicação clínica e estudo guiado:** relacionar função, sinais e raciocínio prático.\n\n_Este resumo é educativo e não substitui avaliação clínica presencial._\n\nO que gostaria de aprofundar primeiro: o mecanismo, um exemplo clínico ou uma revisão passo a passo?",
+        "metadata": {
+          "mode": "direct",
+          "agent": "clinical_skills"
+        },
+        "created_at": "2026-12-02T10:49:09.739Z"
+      }
+    ]
+  },
+  "next_id": 7
+}

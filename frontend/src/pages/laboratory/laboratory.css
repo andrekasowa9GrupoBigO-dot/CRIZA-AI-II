@@ -1,0 +1,1248 @@
+.criza-lab {
+  --lab-left-w: 288px;
+  --lab-right-w: 356px;
+  --lab-left-inset: calc(var(--lab-left-w) + 2rem);
+  --lab-right-inset: calc(var(--lab-right-w) + 2rem);
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #071d2e 0%, #030b17 75%);
+  color: #e8f4f5;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.criza-lab.is-left-collapsed {
+  --lab-left-inset: 1rem;
+}
+
+.criza-lab.is-right-collapsed {
+  --lab-right-inset: 1rem;
+}
+
+/* ── Fullscreen 3D Canvas Stage ─────────────────────────────────────────── */
+.criza-lab .lab-canvas-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #071d2e 0%, #030b17 75%);
+}
+
+.criza-lab .lab-canvas-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.criza-lab .lab-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: radial-gradient(circle at 50% 45%, #071d2e 0%, #030b17 72%);
+  color: #8fa9bd;
+  font-size: 0.85rem;
+}
+
+.criza-lab .lab-loading-bar {
+  width: 220px;
+  height: 4px;
+  border-radius: 999px;
+  background: #12283a;
+  overflow: hidden;
+}
+
+.criza-lab .lab-loading-fill {
+  width: 10%;
+  height: 100%;
+  background: linear-gradient(90deg, #14b8a6, #00d2ff);
+  transition: width 0.25s ease;
+}
+
+.criza-lab .lab-hover-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: none;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 184, 166, 0.45);
+  background: rgba(15, 23, 42, 0.9);
+  backdrop-filter: blur(8px);
+  color: #e2e8f0;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+/* ── HUD Overlay Layer (pointer-events pass-through except cards/controls) ─ */
+.criza-lab .lab-hud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* ── Topbar Corridor ────────────────────────────────────────────────────── */
+.criza-lab .lab-top-corridor {
+  position: absolute;
+  top: 1rem;
+  left: var(--lab-left-inset);
+  right: var(--lab-right-inset);
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: left 0.3s ease, right 0.3s ease;
+}
+
+.criza-lab .lab-topbar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(560px, 100%);
+  height: 44px;
+  min-height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.55);
+}
+
+.lab-topbar__title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.lab-topbar__mark {
+  color: #14b8a6;
+  font-size: 1.05rem;
+}
+
+.lab-topbar h1 {
+  margin: 0;
+  font-family: var(--font-heading, sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lab-topbar__title small {
+  color: #8fa6b4;
+  font: 600 0.68rem var(--font-mono, monospace);
+  white-space: nowrap;
+}
+
+.lab-topbar__actions {
+  display: flex;
+  gap: 0.35rem;
+  flex: none;
+}
+
+.criza-lab .lab-topbar__actions button {
+  padding: 0.32rem 0.68rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.criza-lab .lab-topbar__actions button:hover {
+  color: #5eead4;
+  border-color: rgba(20, 184, 166, 0.5);
+}
+
+.criza-lab .lab-topbar__actions button.is-active {
+  color: #04141a;
+  background: #14b8a6;
+  border-color: #14b8a6;
+}
+
+/* ── Floating Glass Cards (Left & Right) ────────────────────────────────── */
+.criza-lab .lab-left,
+.criza-lab .lab-right {
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  z-index: 15;
+  pointer-events: auto;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.criza-lab .lab-left {
+  left: 1rem;
+  width: var(--lab-left-w);
+  padding: 0.95rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 184, 166, 0.35) transparent;
+}
+
+.criza-lab .lab-right {
+  right: 1rem;
+  width: var(--lab-right-w);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.criza-lab.is-left-collapsed .lab-left {
+  transform: translateX(calc(-100% - 1.5rem));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.criza-lab.is-right-collapsed .lab-right {
+  transform: translateX(calc(100% + 1.5rem));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── Left Card Internals ────────────────────────────────────────────────── */
+.criza-lab .lab-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(2, 6, 23, 0.6);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.criza-lab .lab-search-input:focus {
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
+.criza-lab .lab-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 150px;
+  overflow-y: auto;
+  margin-top: 0.35rem;
+}
+
+.criza-lab .lab-search-hit {
+  text-align: left;
+  padding: 0.38rem 0.5rem;
+  border: 1px solid rgba(20, 184, 166, 0.14);
+  border-radius: 7px;
+  background: rgba(20, 184, 166, 0.06);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.criza-lab .lab-search-hit:hover {
+  border-color: rgba(20, 184, 166, 0.45);
+  color: #5eead4;
+}
+
+.criza-lab .lab-clip-axes {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.criza-lab .lab-clip-axes button {
+  flex: 1;
+  padding: 0.4rem 0.3rem;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.65);
+  color: #8fa6b4;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.criza-lab .lab-clip-axes button small {
+  color: #5eead4;
+  font: 600 0.6rem var(--font-mono, monospace);
+}
+
+.criza-lab .lab-clip-axes button.is-active {
+  color: #04141a;
+  background: #14b8a6;
+  border-color: #14b8a6;
+}
+
+.criza-lab .lab-clip-axes button.is-active small {
+  color: #04141a;
+}
+
+.criza-lab .lab-clip-details {
+  margin-top: 0.7rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+  padding: 0.5rem 0.6rem;
+}
+
+.criza-lab .lab-clip-details summary {
+  color: #5eead4;
+  font: 600 0.72rem var(--font-mono, monospace);
+  cursor: pointer;
+  list-style: none;
+}
+
+.criza-lab .lab-clip-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.criza-lab .lab-clip-details summary::before {
+  content: '▸ ';
+}
+
+.criza-lab .lab-clip-details[open] summary::before {
+  content: '▾ ';
+}
+
+.lab-clip-details > *:not(summary) {
+  margin-top: 0.55rem;
+}
+
+.criza-lab .lab-assembly {
+  margin: 0.45rem 0 0.65rem;
+  padding: 0.6rem 0.65rem;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-radius: 12px;
+  background: rgba(20, 184, 166, 0.06);
+}
+
+.lab-assembly__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lab-assembly__count {
+  color: #5eead4;
+  font: 700 0.88rem var(--font-mono, monospace);
+}
+
+.lab-assembly__label {
+  color: #94a3b8;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.lab-assembly__bar {
+  height: 5px;
+  margin: 0.45rem 0 0.55rem;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.12);
+  overflow: hidden;
+}
+
+.lab-assembly__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #14b8a6, #5eead4);
+  transition: width 0.25s ease;
+}
+
+.lab-assembly__actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.lab-assembly__actions button {
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.55);
+  color: #cfe3e6;
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lab-assembly__actions button:hover {
+  background: rgba(20, 184, 166, 0.18);
+  color: #5eead4;
+}
+
+.lab-assembly__hint {
+  margin: 0.5rem 0 0;
+  color: #7c94a3;
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.criza-lab .lab-outliner-select {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-radius: 7px;
+  background: transparent;
+  color: #5eead4;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.criza-lab .lab-outliner-select:hover {
+  background: rgba(20, 184, 166, 0.16);
+}
+
+.criza-lab .lab-outliner-group {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+  overflow: hidden;
+}
+
+.criza-lab .lab-outliner-group.is-selected {
+  border-color: rgba(20, 184, 166, 0.55);
+}
+
+.criza-lab .lab-outliner-group + .lab-outliner-group {
+  margin-top: 0.35rem;
+}
+
+.lab-outliner-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-right: 0.3rem;
+}
+
+.criza-lab .lab-outliner-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #cfe3e6;
+  text-align: left;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.lab-outliner-caret {
+  color: #5eead4;
+  font-size: 0.7rem;
+}
+
+.lab-outliner-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.lab-outliner-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.lab-outliner-label:hover {
+  color: #5eead4;
+}
+
+.lab-outliner-count {
+  color: #8fa6b4;
+  font: 600 0.64rem var(--font-mono, monospace);
+}
+
+.criza-lab .lab-outliner-eye {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-radius: 7px;
+  background: transparent;
+  color: #5eead4;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.criza-lab .lab-outliner-eye:hover {
+  background: rgba(20, 184, 166, 0.16);
+}
+
+.criza-lab .lab-outliner-eye.is-on {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: rgba(20, 184, 166, 0.5);
+}
+
+.criza-lab .lab-outliner-group.is-hidden {
+  opacity: 0.6;
+}
+
+.criza-lab .lab-outliner-group.is-hidden .lab-outliner-label {
+  color: #7d93a1;
+}
+
+.criza-lab .lab-outliner-group.is-visible {
+  border-color: rgba(20, 184, 166, 0.34);
+  background: rgba(20, 184, 166, 0.06);
+}
+
+.lab-outliner-list {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0 0.4rem 0.45rem;
+}
+
+.lab-outliner-item {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.criza-lab .lab-outliner-item__name {
+  flex: 1;
+  min-width: 0;
+  padding: 0.26rem 0.38rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.criza-lab .lab-outliner-item__name:hover {
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.09);
+}
+
+.criza-lab .lab-outliner-item__eye {
+  width: 24px;
+  border: 0;
+  background: transparent;
+  color: #5eead4;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.lab-substructures-empty {
+  margin: 0.3rem 0;
+  color: #6e8795;
+  font-size: 0.7rem;
+}
+
+.criza-lab .lab-link {
+  padding: 0.2rem 0;
+  border: 0;
+  background: transparent;
+  color: #14b8a6;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+/* ── Floating Viewport Controls inside Central Corridor ─────────────────── */
+.criza-lab .lab-dpad {
+  position: absolute;
+  z-index: 12;
+  top: calc(1rem + 56px);
+  left: var(--lab-left-inset);
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  grid-template-rows: repeat(3, 30px);
+  gap: 4px;
+  place-items: center;
+  pointer-events: auto;
+  transition: left 0.3s ease;
+}
+
+.criza-lab .lab-quick {
+  position: absolute;
+  z-index: 12;
+  top: calc(1rem + 56px);
+  right: var(--lab-right-inset);
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+  transition: right 0.3s ease;
+}
+
+.criza-lab .lab-dpad button,
+.criza-lab .lab-quick button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #5eead4;
+  font-size: 0.82rem;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.criza-lab .lab-dpad button:hover,
+.criza-lab .lab-quick button:hover {
+  background: rgba(20, 184, 166, 0.2);
+  border-color: rgba(20, 184, 166, 0.5);
+  color: #fff;
+}
+
+.lab-dpad button[data-orbit='up'] { grid-column: 2; grid-row: 1; }
+.lab-dpad button[data-orbit='left'] { grid-column: 1; grid-row: 2; }
+.lab-dpad button[data-orbit='home'] { grid-column: 2; grid-row: 2; }
+.lab-dpad button[data-orbit='right'] { grid-column: 3; grid-row: 2; }
+.lab-dpad button[data-orbit='down'] { grid-column: 2; grid-row: 3; }
+
+/* ── Bottom Central Dock (Modebar + Prompt Bar + Compact Status) ────────── */
+.criza-lab .lab-bottom-corridor {
+  position: absolute;
+  bottom: 1rem;
+  left: var(--lab-left-inset);
+  right: var(--lab-right-inset);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  pointer-events: none;
+  transition: left 0.3s ease, right 0.3s ease;
+}
+
+.criza-lab .lab-modebar {
+  pointer-events: auto;
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.criza-lab .lab-modebar button {
+  padding: 0.34rem 0.72rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.criza-lab .lab-modebar button:hover {
+  color: #e2e8f0;
+}
+
+.criza-lab .lab-modebar button.is-active {
+  background: #14b8a6;
+  color: #04141a;
+}
+
+.criza-lab .lab-center-prompt-slot {
+  width: min(640px, 100%);
+  pointer-events: auto;
+}
+
+.criza-lab .lab-center-prompt-slot[hidden] {
+  display: none;
+}
+
+.criza-lab .lab-prompt-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.6);
+}
+
+.criza-lab .lab-prompt-bar.is-docked {
+  border-radius: 14px;
+  padding: 0.38rem 0.42rem;
+  background: rgba(2, 6, 23, 0.75);
+  border-color: rgba(20, 184, 166, 0.24);
+  box-shadow: none;
+}
+
+.criza-lab .lab-prompt-bar.is-docked .lab-prompt-input {
+  padding: 0.42rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+.criza-lab .lab-prompt-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.48rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f1f5f9;
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.criza-lab .lab-prompt-input::placeholder {
+  color: #7c94a6;
+}
+
+.criza-lab .lab-prompt-send {
+  flex: none;
+  padding: 0.46rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: #14b8a6;
+  color: #04141a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.criza-lab .lab-prompt-send:hover {
+  filter: brightness(1.1);
+}
+
+.criza-lab .lab-prompt-mic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #94a3b8;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.criza-lab .lab-prompt-mic svg {
+  display: block;
+}
+
+.criza-lab .lab-prompt-mic:hover:not(:disabled) {
+  border-color: rgba(20, 184, 166, 0.55);
+  background: rgba(20, 184, 166, 0.12);
+  color: #5eead4;
+  box-shadow: 0 0 12px rgba(20, 184, 166, 0.18);
+}
+
+.criza-lab .lab-prompt-mic.is-listening {
+  border-color: rgba(244, 63, 94, 0.65);
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18);
+}
+
+.criza-lab .lab-prompt-mic:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.criza-lab .lab-voice-hint {
+  display: none;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(20, 184, 166, 0.3);
+  color: #5eead4;
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+/* ── Right Floating Card: Inspector & Clean Tutor Médico Chat ───────────── */
+.criza-lab .lab-inspector-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 184, 166, 0.35) transparent;
+}
+
+.criza-lab .lab-inspector-view[hidden] {
+  display: none;
+}
+
+.lab-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.lab-inspector-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid rgba(20, 184, 166, 0.4);
+  border-radius: 12px;
+  background: rgba(20, 184, 166, 0.1);
+  color: #5eead4;
+}
+
+.lab-inspector-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.lab-inspector-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.lab-inspector-head h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.25;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lab-inspector-latin {
+  margin: 0.12rem 0 0;
+  color: #5eead4;
+  font: italic 0.7rem var(--font-mono, monospace);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lab-inspector-badge {
+  margin-left: auto;
+  padding: 0.2rem 0.52rem;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+  color: #94a3b8;
+  font: 600 0.62rem var(--font-mono, monospace);
+  white-space: nowrap;
+}
+
+.lab-inspector-badge.is-active {
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.lab-inspector-desc {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.lab-inspector-section {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.lab-inspector-section h3 {
+  margin: 0;
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+.criza-lab .lab-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.45);
+  color: #cbd5e1;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.criza-lab .lab-switch input {
+  accent-color: #14b8a6;
+}
+
+.lab-ai-actions {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.criza-lab .lab-ai-actions button {
+  padding: 0.52rem 0.7rem;
+  border: 1px solid rgba(20, 184, 166, 0.3);
+  border-radius: 10px;
+  background: rgba(20, 184, 166, 0.09);
+  color: #5eead4;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.criza-lab .lab-ai-actions button:hover {
+  background: rgba(20, 184, 166, 0.2);
+  border-color: rgba(20, 184, 166, 0.6);
+  color: #fff;
+}
+
+.criza-lab .lab-resume-chat {
+  margin-top: auto;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.55);
+  color: #cbd5e1;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.criza-lab .lab-resume-chat:hover {
+  border-color: rgba(20, 184, 166, 0.5);
+  color: #5eead4;
+}
+
+.criza-lab .lab-resume-chat[hidden] {
+  display: none;
+}
+
+/* ── Active Clean Tutor Médico Chat View ────────────────────────────────── */
+.criza-lab .lab-chat-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.criza-lab .lab-chat-view[hidden] {
+  display: none;
+}
+
+.criza-lab .lab-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(2, 6, 23, 0.35);
+}
+
+.criza-lab .lab-chat-back {
+  flex: none;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.7);
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.criza-lab .lab-chat-back:hover {
+  border-color: rgba(20, 184, 166, 0.5);
+  color: #5eead4;
+  background: rgba(20, 184, 166, 0.1);
+}
+
+.criza-lab .lab-chat-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.criza-lab .lab-chat-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.criza-lab .lab-chat-subtitle {
+  margin: 0.1rem 0 0;
+  font-size: 0.68rem;
+  color: #5eead4;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.criza-lab .lab-chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 184, 166, 0.35) transparent;
+}
+
+.criza-lab .lab-chat-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 92%;
+}
+
+.criza-lab .lab-chat-msg--user {
+  align-self: flex-end;
+}
+
+.criza-lab .lab-chat-msg--assistant {
+  align-self: flex-start;
+  max-width: 98%;
+}
+
+.criza-lab .lab-chat-role {
+  font: 700 0.62rem var(--font-mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5eead4;
+  padding-left: 0.15rem;
+}
+
+.criza-lab .lab-chat-bubble {
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: #e2e8f0;
+  word-break: break-word;
+}
+
+.criza-lab .lab-chat-msg--user .lab-chat-bubble {
+  background: rgba(20, 184, 166, 0.18);
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  border-bottom-right-radius: 4px;
+}
+
+.criza-lab .lab-chat-msg--assistant .lab-chat-bubble {
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom-left-radius: 4px;
+}
+
+.criza-lab .lab-chat-bubble.is-error {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+}
+
+.criza-lab .lab-chat-bubble p {
+  margin: 0 0 0.48rem;
+}
+
+.criza-lab .lab-chat-bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.criza-lab .lab-chat-bubble h3,
+.criza-lab .lab-chat-bubble h4,
+.criza-lab .lab-chat-bubble h5 {
+  margin: 0.55rem 0 0.3rem;
+  font-size: 0.82rem;
+  color: #5eead4;
+}
+
+.criza-lab .lab-chat-bubble h3:first-child,
+.criza-lab .lab-chat-bubble h4:first-child,
+.criza-lab .lab-chat-bubble h5:first-child {
+  margin-top: 0;
+}
+
+.criza-lab .lab-chat-bubble ul,
+.criza-lab .lab-chat-bubble ol {
+  margin: 0.35rem 0 0.5rem;
+  padding-left: 1.15rem;
+}
+
+.criza-lab .lab-chat-bubble li {
+  margin-bottom: 0.22rem;
+}
+
+.criza-lab .lab-chat-bubble strong {
+  color: #f8fafc;
+}
+
+.criza-lab .lab-chat-dock {
+  flex: none;
+  padding: 0.7rem 0.75rem 0.75rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.65);
+}
+
+/* ── Responsive Adjustments ─────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .criza-lab {
+    --lab-left-w: 248px;
+    --lab-right-w: 304px;
+  }
+}
+
+@media (max-width: 900px) {
+  .criza-lab {
+    --lab-left-w: 224px;
+    --lab-right-w: 264px;
+  }
+}
+
+@media (max-width: 767px) {
+  .criza-lab {
+    height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    --lab-left-inset: 0.65rem;
+    --lab-right-inset: 0.65rem;
+  }
+
+  .criza-lab .lab-top-corridor {
+    top: 0.65rem;
+    left: 0.65rem;
+    right: 0.65rem;
+  }
+
+  .criza-lab .lab-topbar {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    gap: 0.5rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 12px;
+  }
+
+  .lab-topbar h1 {
+    font-size: 0.86rem;
+  }
+
+  .criza-lab .lab-topbar__actions button {
+    min-height: 34px;
+    padding: 0.3rem 0.58rem;
+    font-size: 0.7rem;
+  }
+
+  .criza-lab .lab-left,
+  .criza-lab .lab-right {
+    top: 3.9rem;
+    bottom: 7.45rem;
+    left: 0.65rem;
+    right: 0.65rem;
+    width: auto;
+    border-radius: 14px;
+  }
+
+  .criza-lab .lab-dpad,
+  .criza-lab .lab-quick {
+    display: none;
+  }
+
+  .criza-lab .lab-bottom-corridor {
+    bottom: 0.65rem;
+    left: 0.65rem;
+    right: 0.65rem;
+    gap: 0.38rem;
+  }
+
+  .criza-lab .lab-modebar {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .criza-lab .lab-modebar button {
+    padding: 0.32rem 0.65rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .criza-lab .lab-prompt-bar {
+    padding: 0.32rem 0.38rem;
+    gap: 0.3rem;
+  }
+
+  .criza-lab .lab-prompt-input {
+    padding: 0.42rem 0.5rem;
+    font-size: 0.78rem;
+  }
+
+  .criza-lab .lab-prompt-send {
+    padding: 0.42rem 0.72rem;
+    font-size: 0.74rem;
+  }
+
+  .criza-lab .lab-prompt-mic {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 480px) {
+  .lab-topbar__title small {
+    display: none;
+  }
+
+  .lab-inspector-head {
+    flex-wrap: wrap;
+  }
+}

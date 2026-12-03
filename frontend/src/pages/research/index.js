@@ -1,0 +1,1 @@
+export default function renderResearch(rootElement) { rootElement.innerHTML = '<section class="page"><header class="page-header"><div><p class="eyebrow">Investigação</p><h1>Investigação científica</h1></div></header><article class="card panel"><p>Agente de Investigação Científica e ferramentas de análise documental.</p></article></section>'; }

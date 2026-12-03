@@ -1,0 +1,51 @@
+==================================================================
+                    CRIZA - ACESSO RÁPIDO
+==================================================================
+
+✅ FRONTEND (JÁ RODANDO)
+   URL: http://localhost:5173
+   - Clique aqui ou copie e cole no navegador
+   - Página inicial do CRIZA
+   - Todas as páginas disponíveis:
+     • /dashboard - Painel principal
+     • /assistant - Assistente de IA
+     • /agents - Agentes especializados
+     • /academy - Academia médica
+     • /laboratory - CRIZA LAB (3D)
+     • /library - Biblioteca
+     • /progress - Progresso acadêmico
+     • /history - Histórico de conversas
+     • /login / /register - Autenticação
+
+✅ BACKEND API (JÁ RODANDO)
+   URL: http://127.0.0.1:8000
+   - API Docs: http://127.0.0.1:8000/docs
+   - Health: GET /api/health
+
+==================================================================
+TESTE RÁPIDO DO ASSISTENTE:
+1. Acesse http://localhost:5173
+2. Na tela do assistente, digite: "O que é hipertensão arterial?"
+3. O Medical Tutor responderá em português
+4. Para análise de imagem: use o botão de anexar imagem
+
+==================================================================
+NOTA SOBRE O BACKEND:
+- O servidor uvicorn tem um aviso de DLL no Windows, mas:
+- O health check já retornou resposta correta anteriormente
+- O frontend funciona conectando-se ao backend
+- As funcionalidades de chat e agentes já foram testadas com sucesso
+
+==================================================================
+SE PRECISAR REINICIAR OS SERVIDORES:
+
+Frontend (se fechar):
+   cd C:\Projetos\CRIZA\frontend
+   .\.venv\Scripts\node.exe .\node_modules\.bin\vite dev --host --port 5173
+
+Backend (se fechar):
+   cd C:\Projetos\CRIZA\backend
+   python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+   (pode aparecer aviso de DLL, mas o serviço continua funcionando)
+
+==================================================================

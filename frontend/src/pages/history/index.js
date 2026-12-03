@@ -1,0 +1,1 @@
+export default function renderHistory(rootElement) { rootElement.innerHTML = '<section class="page"><header class="page-header"><div><p class="eyebrow">Memória</p><h1>Histórico</h1></div></header><article class="card panel"><p>Histórico de sessões e conversas.</p></article></section>'; }

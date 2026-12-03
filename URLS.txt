@@ -1,0 +1,45 @@
+CRIZA Project - Access Links
+
+BACKEND API:
+  URL: http://127.0.0.1:8000
+  API Docs: http://127.0.0.1:8000/docs
+  Health Check: GET /api/health
+
+FRONTEND:
+  URL: http://localhost:5173
+  Vite dev server
+
+AVAILABLE ENDPOINTS:
+  GET    /api/health                  - System health with model & DB status
+  GET    /api/agents                  - List all 12 specialist agents
+  POST   /api/chat/message            - Text chat with agent routing
+  POST   /api/chat/vision             - Multimodal image analysis
+  POST   /api/knowledge/upload        - Upload PDF/TXT knowledge base
+  GET    /api/knowledge/documents     - List indexed documents
+  POST   /api/knowledge/search        - Semantic search knowledge base
+  GET    /api/voice/status            - Voice clone provider status
+  POST   /api/voice/clone-profile     - Create voice profile
+  GET    /api/voice/profiles          - List voice profiles
+  POST   /api/auth/register           - Register new user
+  POST   /api/auth/login              - Login user
+  POST   /api/auth/logout             - Logout user
+  GET    /api/auth/me                 - Get current user profile
+  GET    /api/conversations           - List user conversations
+  GET    /api/conversations/{id}/messages - Get conversation messages
+  POST   /api/conversations/message   - Save message to Supabase
+  GET    /api/progress                - Get academic progress
+
+FRONTEND PAGES:
+  /login          - Authentication (Supabase)
+  /register       - Create account
+  /dashboard      - Main dashboard with metrics
+  /assistant      - CRIZA AI assistant chat
+  /agents         - Specialist agents overview
+  /academy        - Medical academy
+  /research       - Scientific research
+  /laboratory     - CRIZA LAB (3D visualization)
+  /library        - Knowledge library
+  /progress       - Academic progress tracking
+  /history        - Conversation history
+  /integrations   - Service integrations
+  /settings       - User settings and profile

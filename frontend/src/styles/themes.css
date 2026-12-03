@@ -1,0 +1,36 @@
+/* Semantic theme variables */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-primary: #101923;
+  --bg-surface: #172B3A;
+  --text-primary: #F4F7FA;
+  --text-secondary: #8B9AA8;
+  --accent-primary: #20B8A6;
+  --border-subtle: rgb(139 154 168 / 24%);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg-primary: #F4F7FA;
+  --bg-surface: #FFFFFF;
+  --text-primary: #101923;
+  --text-secondary: #8B9AA8;
+  --accent-primary: #20B8A6;
+  --border-subtle: rgb(23 43 58 / 16%);
+}
+
+html {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+[data-theme='light'] {
+  color: var(--color-deep-blue);
+  background-color: var(--color-ice-white);
+}
+
+[data-theme='dark'] {
+  color: var(--color-ice-white);
+  background-color: var(--color-deep-blue);
+}

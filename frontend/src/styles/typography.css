@@ -1,0 +1,55 @@
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-body);
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.005em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font-weight: 500;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  line-height: 1.2;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+code,
+pre,
+[data-technical],
+.hud-panel,
+.current-state,
+.state-pills,
+.stage-label,
+.module-meta,
+.structure-index,
+.structure-row em,
+.ai-actions h3,
+.study-widget p,
+.next-step span {
+  font-family: var(--font-mono);
+}

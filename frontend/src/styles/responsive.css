@@ -1,0 +1,100 @@
+/* Responsive styles will be added by module. */
+
+@media (max-width: 768px) {
+  .container {
+    width: min(100% - var(--space-4), 1200px);
+  }
+
+  .responsive-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 769px) {
+  .responsive-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1023px) {
+  .clinical-inspector {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    bottom: 12px;
+    width: 280px;
+    background: rgba(12, 21, 30, .94);
+    border: 1px solid rgba(139, 154, 168, .12);
+    border-radius: 12px;
+    transform: translateX(calc(100% + 24px));
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .metric-grid,
+  .dashboard-grid,
+  .assistant-grid,
+  .library-results,
+  .agent-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .voice-page {
+    width: 100%;
+    margin: 0;
+    height: calc(100dvh - 60px - env(safe-area-inset-bottom, 0px));
+  }
+  .voice-hud-shell,
+  .voice-hud {
+    min-height: 0;
+  }
+  .hud-tl {
+    left: 16px;
+    top: 18px;
+  }
+  .hud-tr {
+    right: 16px;
+    top: 18px;
+  }
+  .hud-tm {
+    top: 64px;
+  }
+  .hud-bl {
+    left: 16px;
+    bottom: 18px;
+  }
+  .hud-br {
+    right: 16px;
+    bottom: 18px;
+  }
+  .state-pills {
+    width: calc(100vw - 20px);
+    bottom: 116px;
+    overflow: hidden;
+  }
+  .state-pills button:nth-child(n+6) {
+    display: none;
+  }
+  .voice-controls {
+    bottom: 18px;
+  }
+  .mic-button {
+    width: 58px;
+    height: 58px;
+  }
+  .hud-axis {
+    left: 4%;
+    right: 4%;
+  }
+  .layer-dock {
+    width: calc(100% - 20px);
+    justify-content: space-between;
+  }
+  .layer-buttons button {
+    padding: 0 5px;
+  }
+  .camera-controls span {
+    padding: 0 4px;
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "Nervous (Nervoso / Encéfalo / Nervos)": {
+    "mesh_count": 156,
+    "total_vertices": 139587,
+    "total_polygons": 202647,
+    "samples": [
+      " Posterior transverse collateral sulcus",
+      "Accessory nucleus of oculomotor nerve",
+      "Angular gyrus",
+      "Anterior horn of spinal cord",
+      "Anterior occipital sulcus*"
+    ]
+  },
+  "Muscular (Muscular / Tendões)": {
+    "mesh_count": 528,
+    "total_vertices": 429844,
+    "total_polygons": 801837,
+    "samples": [
+      "(Abdominal part of pectoralis major muscle)",
+      "(Opponens digiti minimi muscle of foot)",
+      "Acromial part of deltoid muscle",
+      "Anconeus muscle",
+      "Anconeus muscle.e"
+    ]
+  },
+  "Outros / Estruturas Complementares": {
+    "mesh_count": 1076,
+    "total_vertices": 229412,
+    "total_polygons": 359371,
+    "samples": [
+      "(Accessory parotid gland)",
+      "(Adductor minimus)",
+      "(Iliopectineal bursa)",
+      "Abduction",
+      "Abductor digiti minimi of foot"
+    ]
+  },
+  "Skeletal (Esquelético / Ossos)": {
+    "mesh_count": 647,
+    "total_vertices": 249461,
+    "total_polygons": 480744,
+    "samples": [
+      "(Anterior tibial node)",
+      "(Fibular node)",
+      "(Posterior tibial node)",
+      "Annular ligament of radius",
+      "Anterior cells of ethmoid bone"
+    ]
+  },
+  "Lymphatic & Immune (Linfático)": {
+    "mesh_count": 149,
+    "total_vertices": 36211,
+    "total_polygons": 40785,
+    "samples": [
+      "(Intermediate deep inguinal node)",
+      "(Lateral lacunar node)",
+      "(Proximal deep inguinal node)",
+      "(Retropyloric nodes)",
+      "(Subpyloric nodes)"
+    ]
+  },
+  "Integumentary & Sensory (Sensorial / Olhos / Ouvidos / Pele)": {
+    "mesh_count": 90,
+    "total_vertices": 21923,
+    "total_polygons": 30566,
+    "samples": [
+      "Anterior chamber of eyeball",
+      "Anterior cochlear nucleus",
+      "Anterior region of forearm",
+      "Anterior segment of eyeball",
+      "Cochlea"
+    ]
+  },
+  "Respiratory (Respiratório / Pulmões)": {
+    "mesh_count": 62,
+    "total_vertices": 15270,
+    "total_polygons": 19545,
+    "samples": [
+      "Cavity of concha",
+      "Concha of auricle",
+      "Cymba conchae",
+      "Eminentia conchae",
+      "Epiglottis"
+    ]
+  },
+  "Digestive (Digestivo)": {
+    "mesh_count": 98,
+    "total_vertices": 19850,
+    "total_polygons": 30794,
+    "samples": [
+      "Anterior lateral segment of liver (VI)",
+      "Anterior medial segment of liver (V)",
+      "Ascending colon",
+      "Descending colon",
+      "Duodenum"
+    ]
+  },
+  "Reproductive (Genital / Reprodutor)": {
+    "mesh_count": 13,
+    "total_vertices": 2025,
+    "total_polygons": 4005,
+    "samples": [
+      "Corpus cavernosum of penis",
+      "Corpus spongiosum of penis",
+      "Epididymis",
+      "Glans penis",
+      "Prostate"
+    ]
+  },
+  "Cardiovascular (Circulatório / Coração / Vasos)": {
+    "mesh_count": 52,
+    "total_vertices": 36952,
+    "total_polygons": 59731,
+    "samples": [
+      "Anterior communicating artery",
+      "Anterior inferior jugular nodes",
+      "Anterior semilunar leaflet of pulmonary valve",
+      "Carotid triangle",
+      "Fourth ventricle"
+    ]
+  },
+  "Urinary (Urinário / Renal)": {
+    "mesh_count": 22,
+    "total_vertices": 6094,
+    "total_polygons": 12097,
+    "samples": [
+      "Kidney.l",
+      "Kidney.r",
+      "Suprarenal gland.l",
+      "Suprarenal gland.r",
+      "Urinary bladder"
+    ]
+  },
+  "Endocrine (Endócrino)": {
+    "mesh_count": 18,
+    "total_vertices": 9505,
+    "total_polygons": 18372,
+    "samples": [
+      "Inferior parathyroid gland",
+      "Left lobe of thymus",
+      "Median cricothyroid ligament",
+      "Pineal gland",
+      "Right lobe of thymus"
+    ]
+  }
+}

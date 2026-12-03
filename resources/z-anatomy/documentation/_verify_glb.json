@@ -1,0 +1,206 @@
+[
+  {
+    "file": "cardiovascular/heart_detailed.glb",
+    "meshes": 28,
+    "vertices": 103154,
+    "dims": [
+      0.1192,
+      0.1129,
+      0.1234
+    ],
+    "center": [
+      0.0227,
+      -0.0248,
+      1.2984
+    ],
+    "materials": 6,
+    "collapsed": false
+  },
+  {
+    "file": "cardiovascular/systemic_vessels.glb",
+    "meshes": 648,
+    "vertices": 1934040,
+    "dims": [
+      0.664,
+      0.2489,
+      1.698
+    ],
+    "center": [
+      0.0,
+      -0.0118,
+      0.8525
+    ],
+    "materials": 4,
+    "collapsed": false
+  },
+  {
+    "file": "muscular/muscles_head_neck.glb",
+    "meshes": 95,
+    "vertices": 118481,
+    "dims": [
+      0.3486,
+      0.2032,
+      0.7781
+    ],
+    "center": [
+      0.0,
+      0.0179,
+      1.2741
+    ],
+    "materials": 14,
+    "collapsed": false
+  },
+  {
+    "file": "muscular/muscles_limbs.glb",
+    "meshes": 208,
+    "vertices": 174268,
+    "dims": [
+      0.6708,
+      0.2518,
+      1.4203
+    ],
+    "center": [
+      0.0,
+      -0.0116,
+      0.7166
+    ],
+    "materials": 15,
+    "collapsed": false
+  },
+  {
+    "file": "muscular/muscles_trunk.glb",
+    "meshes": 86,
+    "vertices": 544822,
+    "dims": [
+      0.3868,
+      0.2581,
+      0.6819
+    ],
+    "center": [
+      0.0,
+      0.0021,
+      1.1229
+    ],
+    "materials": 13,
+    "collapsed": false
+  },
+  {
+    "file": "nervous/brain_cortex.glb",
+    "meshes": 242,
+    "vertices": 350054,
+    "dims": [
+      0.1378,
+      0.1807,
+      0.3534
+    ],
+    "center": [
+      0.0,
+      0.0088,
+      1.5242
+    ],
+    "materials": 17,
+    "collapsed": false
+  },
+  {
+    "file": "nervous/peripheral_nerves.glb",
+    "meshes": 616,
+    "vertices": 1151297,
+    "dims": [
+      0.6675,
+      0.2604,
+      1.7007
+    ],
+    "center": [
+      0.0,
+      -0.0001,
+      0.8572
+    ],
+    "materials": 43,
+    "collapsed": false
+  },
+  {
+    "file": "skeletal/skeleton_appendicular.glb",
+    "meshes": 128,
+    "vertices": 77432,
+    "dims": [
+      0.6692,
+      0.2501,
+      1.416
+    ],
+    "center": [
+      0.0,
+      -0.0123,
+      0.7172
+    ],
+    "materials": 10,
+    "collapsed": false
+  },
+  {
+    "file": "skeletal/skeleton_axial.glb",
+    "meshes": 205,
+    "vertices": 288371,
+    "dims": [
+      0.2833,
+      0.2191,
+      0.8752
+    ],
+    "center": [
+      0.0,
+      -0.0062,
+      1.2679
+    ],
+    "materials": 23,
+    "collapsed": false
+  },
+  {
+    "file": "visceral/digestive_tract.glb",
+    "meshes": 112,
+    "vertices": 111829,
+    "dims": [
+      0.4196,
+      0.2017,
+      1.2819
+    ],
+    "center": [
+      0.0,
+      -0.0073,
+      0.9579
+    ],
+    "materials": 24,
+    "collapsed": false
+  },
+  {
+    "file": "visceral/respiratory_system.glb",
+    "meshes": 36,
+    "vertices": 59464,
+    "dims": [
+      0.2618,
+      0.1866,
+      0.3444
+    ],
+    "center": [
+      -0.0007,
+      -0.0094,
+      1.3383
+    ],
+    "materials": 21,
+    "collapsed": false
+  },
+  {
+    "file": "visceral/urogenital_system.glb",
+    "meshes": 26,
+    "vertices": 21264,
+    "dims": [
+      0.178,
+      0.151,
+      0.8933
+    ],
+    "center": [
+      0.0014,
+      -0.031,
+      1.1731
+    ],
+    "materials": 5,
+    "collapsed": false
+  }
+]

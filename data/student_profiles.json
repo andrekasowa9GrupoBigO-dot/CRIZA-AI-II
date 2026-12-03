@@ -1,0 +1,200 @@
+{
+  "1796138359070": {
+    "userId": "1796138359070",
+    "email": "andrekasowa9@gmail.com",
+    "name": "Neicriz",
+    "onboarding": {
+      "completed": true,
+      "currentStep": 6,
+      "reviewMode": false,
+      "consent": true,
+      "termsAccepted": true,
+      "data": {
+        "identity": {
+          "fullName": "Andre kasowa",
+          "preferredName": "Neicriz",
+          "country": "Angola",
+          "academicLocation": "Cidade do Uíge",
+          "field": "Ciências da Saúde",
+          "course": "Enfermagem",
+          "customCourse": "",
+          "institution": "UNIKIV",
+          "year": "2.º ano",
+          "studyMode": "Presencial"
+        },
+        "trajectory": {
+          "currentSubjects": [
+            "Anatomia",
+            "Fisiologia",
+            "Semiologia",
+            "Fundamentos de Enfermagem",
+            "Farmacologia Clínica",
+            "Saúde Materna",
+            "Enfermagem Médico-Cirúrgica"
+          ],
+          "studiedTopics": [
+            "Sistema Cardiovascular",
+            "Sistema Musculoesquelético"
+          ],
+          "difficultSubjects": [
+            "Anatomia",
+            "Fisiologia",
+            "Semiologia",
+            "Fundamentos de Enfermagem",
+            "Farmacologia Clínica",
+            "Saúde Materna"
+          ],
+          "supportAreas": [
+            "Farmacoterapia aplicada"
+          ]
+        },
+        "skills": {
+          "generalLevel": "Intermédio",
+          "subjectLevels": {
+            "Anatomia": "Intermédio",
+            "Fisiologia": "Intermédio",
+            "Semiologia": "Intermédio",
+            "Fundamentos de Enfermagem": "Básico",
+            "Farmacologia Clínica": "Intermédio",
+            "Saúde Materna": "Básico",
+            "Enfermagem Médico-Cirúrgica": "Intermédio"
+          },
+          "masteredSkills": [
+            "Anatomia básica"
+          ],
+          "skillsToImprove": [
+            "Interpretação laboratorial"
+          ],
+          "practicalExperience": "Sem experiência prévia"
+        },
+        "learning": {
+          "methodology": "Exercícios práticos",
+          "formats": [
+            "Textos e esquemas",
+            "Imagens e diagramas",
+            "Vídeos demonstrativos",
+            "Simulações e 3D"
+          ],
+          "explanationDepth": "Equilibrada",
+          "learningPace": "Passo a passo com revisão",
+          "clinicalPracticeInterest": "Pontual / equilibrado"
+        },
+        "goals": {
+          "primaryGoals": [
+            "Dominar disciplinas nucleares",
+            "Melhorar desempenho académico"
+          ],
+          "examPrep": "Sem exame próximo",
+          "examTarget": "",
+          "competencyFocus": [],
+          "scientificResearch": "Não é prioridade agora",
+          "dailyStudyTime": "",
+          "studySchedule": []
+        },
+        "assistant": {
+          "language": "Português (PT)",
+          "interactionMode": "Texto",
+          "communicationTone": "Claro e acessível",
+          "guidanceStyle": "Professor",
+          "responsePresentation": [
+            "Resumos por tópicos",
+            "Exemplos e analogias clínicas"
+          ]
+        }
+      },
+      "structuredProfile": {
+        "Contexto Académico": {
+          "nomeCompleto": "Andre kasowa",
+          "nomePreferido": "Neicriz",
+          "pais": "Angola",
+          "localizacao": "Cidade do Uíge",
+          "areaCientifica": "Ciências da Saúde",
+          "curso": "Enfermagem",
+          "instituicao": "UNIKIV",
+          "anoAcademico": "2.º ano",
+          "regime": "Presencial"
+        },
+        "Percurso e Disciplinas": {
+          "disciplinasActivas": [
+            "Anatomia",
+            "Fisiologia",
+            "Semiologia",
+            "Fundamentos de Enfermagem",
+            "Farmacologia Clínica",
+            "Saúde Materna",
+            "Enfermagem Médico-Cirúrgica"
+          ],
+          "conteudosEstudados": [
+            "Sistema Cardiovascular",
+            "Sistema Musculoesquelético"
+          ],
+          "maioresDificuldades": [
+            "Anatomia",
+            "Fisiologia",
+            "Semiologia",
+            "Fundamentos de Enfermagem",
+            "Farmacologia Clínica",
+            "Saúde Materna"
+          ],
+          "areasAcompanhamento": [
+            "Farmacoterapia aplicada"
+          ]
+        },
+        "Conhecimentos e Competências": {
+          "nivelGeral": "Intermédio",
+          "nivelPorDisciplina": {
+            "Anatomia": "Intermédio",
+            "Fisiologia": "Intermédio",
+            "Semiologia": "Intermédio",
+            "Fundamentos de Enfermagem": "Básico",
+            "Farmacologia Clínica": "Intermédio",
+            "Saúde Materna": "Básico",
+            "Enfermagem Médico-Cirúrgica": "Intermédio"
+          },
+          "competenciasDominadas": [
+            "Anatomia básica"
+          ],
+          "areasMelhorar": [
+            "Interpretação laboratorial"
+          ],
+          "experienciaPratica": "Sem experiência prévia"
+        },
+        "Preferências de Aprendizagem": {
+          "metodologia": "Exercícios práticos",
+          "formatos": [
+            "Textos e esquemas",
+            "Imagens e diagramas",
+            "Vídeos demonstrativos",
+            "Simulações e 3D"
+          ],
+          "profundidade": "Equilibrada",
+          "ritmo": "Passo a passo com revisão",
+          "casosClinicos": "Pontual / equilibrado"
+        },
+        "Objectivos e Rotina": {
+          "objectivosPrioritarios": [
+            "Dominar disciplinas nucleares",
+            "Melhorar desempenho académico"
+          ],
+          "preparacaoExames": "Sem exame próximo",
+          "exameEspecifico": "",
+          "competenciasFoco": [],
+          "investigacao": "Não é prioridade agora",
+          "tempoDisponivel": "",
+          "horariosEstudo": []
+        },
+        "Personalização do Assistente": {
+          "idioma": "Português (PT)",
+          "modoInteracao": "Texto",
+          "tom": "Claro e acessível",
+          "estiloOrientacao": "Professor",
+          "apresentacaoRespostas": [
+            "Resumos por tópicos",
+            "Exemplos e analogias clínicas"
+          ]
+        }
+      }
+    },
+    "updatedAt": "2026-12-01T15:41:08.361Z"
+  }
+}

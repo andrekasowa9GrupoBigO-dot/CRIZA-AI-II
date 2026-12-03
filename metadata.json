@@ -1,0 +1,10 @@
+{
+  "name": "CRIZA",
+  "description": "Ecossistema inteligente multimodal e multiagente para Medicina e Ciências da Saúde, com Laboratório Anatómico 3D e assistente por voz e texto.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

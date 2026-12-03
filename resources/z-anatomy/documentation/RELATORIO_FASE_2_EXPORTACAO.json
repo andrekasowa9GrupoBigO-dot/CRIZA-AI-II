@@ -1,0 +1,91 @@
+{
+  "total_modules": 12,
+  "total_exported_mb": 10.41,
+  "total_polygons": 3221361,
+  "results": [
+    {
+      "module": "muscular/muscles_head_neck.glb",
+      "size_mb": 0.29,
+      "objects": 94,
+      "polygons": 144318,
+      "vertices": 73436
+    },
+    {
+      "module": "skeletal/skeleton_axial.glb",
+      "size_mb": 3.85,
+      "objects": 1212,
+      "polygons": 1166518,
+      "vertices": 693244
+    },
+    {
+      "module": "nervous/brain_cortex.glb",
+      "size_mb": 0.56,
+      "objects": 44,
+      "polygons": 188080,
+      "vertices": 138428
+    },
+    {
+      "module": "nervous/peripheral_nerves.glb",
+      "size_mb": 0.06,
+      "objects": 28,
+      "polygons": 7705,
+      "vertices": 7017
+    },
+    {
+      "module": "visceral/digestive_tract.glb",
+      "size_mb": 0.68,
+      "objects": 188,
+      "polygons": 98345,
+      "vertices": 73757
+    },
+    {
+      "module": "muscular/muscles_limbs.glb",
+      "size_mb": 1.38,
+      "objects": 498,
+      "polygons": 700630,
+      "vertices": 365554
+    },
+    {
+      "module": "visceral/urogenital_system.glb",
+      "size_mb": 0.05,
+      "objects": 13,
+      "polygons": 16400,
+      "vertices": 8224
+    },
+    {
+      "module": "skeletal/skeleton_appendicular.glb",
+      "size_mb": 1.58,
+      "objects": 371,
+      "polygons": 264569,
+      "vertices": 138559
+    },
+    {
+      "module": "muscular/muscles_trunk.glb",
+      "size_mb": 1.65,
+      "objects": 230,
+      "polygons": 571528,
+      "vertices": 295248
+    },
+    {
+      "module": "cardiovascular/systemic_vessels.glb",
+      "size_mb": 0.0,
+      "objects": 2,
+      "polygons": 176,
+      "vertices": 128
+    },
+    {
+      "module": "visceral/respiratory_system.glb",
+      "size_mb": 0.25,
+      "objects": 31,
+      "polygons": 50259,
+      "vertices": 30926
+    },
+    {
+      "module": "cardiovascular/heart_detailed.glb",
+      "size_mb": 0.06,
+      "objects": 6,
+      "polygons": 12833,
+      "vertices": 9270
+    }
+  ]
+}

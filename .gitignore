@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# FastAPI / environment
+.env
+.env.*
+!.env.example
+
+# Node.js / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vite/
+
+# Tauri
+src-tauri/target/
+
+# Capacitor
+android/.gradle/
+ios/Pods/
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+*.code-workspace
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+.cache/
+
+# CRIZA private voice profiles
+backend/storage/voices/*
+!backend/storage/voices/.gitkeep
+
+# CRIZA local knowledge storage
+backend/storage/knowledge/*
+!backend/storage/knowledge/.gitkeep
+
+# CRIZA RAG local store (runtime, regenerated automatically)
+backend/data/
+
+# Blender source files (large raw assets)
+*.blend
+*.blend1
+
+# Raw anatomy source archives (large binaries)
+resources/z-anatomy/original/
+resources/z-anatomy/extracted/*.zip
+resources/z-anatomy/extracted/*.7z

@@ -1,0 +1,2611 @@
+{
+  "total_mesh": 2458,
+  "helper_skipped": 1852,
+  "no_system": 1209,
+  "curves_converted": 950,
+  "materials_fixed": [
+    {
+      "material": "Abductor",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Adductor",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Artery",
+      "color": [
+        0.78,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "cardio",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Articular capsule",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular"
+      ]
+    },
+    {
+      "material": "Biarticular",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Biliary system",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Black",
+      "color": [
+        0.026,
+        0.026,
+        0.026,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "diffuse",
+      "users_subsystems": []
+    },
+    {
+      "material": "Bone",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-1",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous",
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-2",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-3",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-4",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous",
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-5",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-6",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-7",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Bone-8",
+      "color": [
+        0.91,
+        0.87,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Brain",
+      "color": [
+        0.85,
+        0.71,
+        0.63,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Brain-Inner",
+      "color": [
+        0.85,
+        0.71,
+        0.63,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Bronchi",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-1",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-2",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-3",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-4",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-5",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-6",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-7",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bronchi-8",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Bursa",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular"
+      ]
+    },
+    {
+      "material": "Cartilage",
+      "color": [
+        0.7,
+        0.62,
+        0.57,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "cardio",
+        "nervous",
+        "skeletal",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Cerebellum",
+      "color": [
+        0.85,
+        0.71,
+        0.63,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Cornea",
+      "color": [
+        0.8,
+        0.82,
+        0.84,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Dentine",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Depressor",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Diaphragm",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular"
+      ]
+    },
+    {
+      "material": "Directions",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Dots Stroke",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Ductus",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "End-Abduction",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Adduction",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Biarticular",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Depressor",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Extension",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Extension fingers",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Extension hand-foot",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-External rotation",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Flexion",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Flexion fingers",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Flexion hand/foot",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Internal rotation",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Levator",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "End-Mastication",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Extension",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Extension hand/foot",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Extensor extremities",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "External rotation",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Eye",
+      "color": [
+        0.8,
+        0.82,
+        0.84,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Fascia",
+      "color": [
+        0.85,
+        0.82,
+        0.72,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "muscular",
+        "nervous",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Fat",
+      "color": [
+        0.9,
+        0.82,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Flexion",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Flexion fingers",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Flexion hand/foot",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Frontal lobe",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Gallbladder",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Gland",
+      "color": [
+        0.8,
+        0.4,
+        0.24,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Heart",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Ingestion",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Insula",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Interlobar sulci",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Internal rotator",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Intestine",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Iris",
+      "color": [
+        0.1,
+        0.08,
+        0.08,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "LCR",
+      "color": [
+        0.86,
+        0.88,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Levator",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous"
+      ]
+    },
+    {
+      "material": "Ligament",
+      "color": [
+        0.85,
+        0.82,
+        0.72,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "cardio",
+        "muscular",
+        "nervous",
+        "skeletal",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Limbic lobe",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Lines",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Lung-1",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-2",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-3",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-4",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-5",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-6",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-7",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-8",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-9",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lung-base",
+      "color": [
+        0.85,
+        0.47,
+        0.5,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-1",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-2",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-3",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-4",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-5",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-6",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Lymph-7",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Lymph-8",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Masticator",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Movement",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Mucosa",
+      "color": [
+        0.72,
+        0.3,
+        0.34,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Mucosa of stomach",
+      "color": [
+        0.72,
+        0.3,
+        0.34,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Muscular ending",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Muscular origin",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Nail",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Nerve",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-1",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-2",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-3",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-4",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-5",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-6",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nerve-7",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Nerve-8",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nucleus",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Nucleus (afferent fibers)",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nucleus (efferent fibers)",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Nucleus (mixte)",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Occipital lobe",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Orbicularis/Constrictor",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular",
+        "nervous",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-1",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-2",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-3",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-4",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-5",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-6",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-7",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Organ-8",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Origin mastication",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Abduction",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Adduction",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Biarticular",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Depressor",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Diaphragm",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Extension",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Extension fingers",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Extension hand/foot",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-External rotation",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Flexion",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Flexion fingers",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Flexion hand/foot",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Internal rotation",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Levator",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Ligament",
+      "color": [
+        0.85,
+        0.82,
+        0.72,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Orbicular/Constrictor",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Origin-Superficial",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Parietal lobe",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Peritoneum",
+      "color": [
+        0.75,
+        0.42,
+        0.36,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "visceral"
+      ]
+    },
+    {
+      "material": "Phonation",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "muscular"
+      ]
+    },
+    {
+      "material": "Planes",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Pulmonary artery",
+      "color": [
+        0.39,
+        0.23,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "cardio"
+      ]
+    },
+    {
+      "material": "Pulmonary vein",
+      "color": [
+        0.78,
+        0.23,
+        0.31,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "cardio"
+      ]
+    },
+    {
+      "material": "Skin",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-1",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-2",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-3",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-4",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-5",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-5'",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-5''",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-6",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-7",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-8",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Skin-in",
+      "color": [
+        0.82,
+        0.66,
+        0.55,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": []
+    },
+    {
+      "material": "Superficial",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Suture",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-1",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-2",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-3",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-4",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-5",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-6",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-7",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Suture-8",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Teeth",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Teeth-roots",
+      "color": [
+        0.88,
+        0.84,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "skeletal"
+      ]
+    },
+    {
+      "material": "Temporal lobe",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Tendon",
+      "color": [
+        0.85,
+        0.82,
+        0.72,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "muscular",
+        "nervous",
+        "visceral"
+      ]
+    },
+    {
+      "material": "Text",
+      "color": [
+        0.92,
+        0.7,
+        0.03,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "nervous"
+      ]
+    },
+    {
+      "material": "Text-0",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-1",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-2",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-3",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-4",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-5",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-6",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-7",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Text-8",
+      "color": [
+        0.72,
+        0.72,
+        0.74,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "default",
+      "users_subsystems": []
+    },
+    {
+      "material": "Trapezius",
+      "color": [
+        0.62,
+        0.16,
+        0.16,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "subsystem",
+      "users_subsystems": [
+        "cardio",
+        "muscular"
+      ]
+    },
+    {
+      "material": "Vein",
+      "color": [
+        0.19,
+        0.17,
+        0.78,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "cardio"
+      ]
+    },
+    {
+      "material": "White matter",
+      "color": [
+        0.82,
+        0.8,
+        0.76,
+        1.0
+      ],
+      "created_principled": true,
+      "reason": "name",
+      "users_subsystems": [
+        "nervous"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "file": "cardiovascular/heart_detailed.glb",
+      "meshes": 28,
+      "selected": 28,
+      "bytes": 494512
+    },
+    {
+      "file": "cardiovascular/systemic_vessels.glb",
+      "meshes": 648,
+      "selected": 648,
+      "bytes": 5054624
+    },
+    {
+      "file": "muscular/muscles_head_neck.glb",
+      "meshes": 95,
+      "selected": 95,
+      "bytes": 442344
+    },
+    {
+      "file": "muscular/muscles_limbs.glb",
+      "meshes": 222,
+      "selected": 222,
+      "bytes": 641636
+    },
+    {
+      "file": "muscular/muscles_trunk.glb",
+      "meshes": 86,
+      "selected": 86,
+      "bytes": 1563444
+    },
+    {
+      "file": "nervous/brain_cortex.glb",
+      "meshes": 242,
+      "selected": 242,
+      "bytes": 1298360
+    },
+    {
+      "file": "nervous/peripheral_nerves.glb",
+      "meshes": 626,
+      "selected": 626,
+      "bytes": 3389496
+    },
+    {
+      "file": "skeletal/skeleton_appendicular.glb",
+      "meshes": 128,
+      "selected": 128,
+      "bytes": 365088
+    },
+    {
+      "file": "skeletal/skeleton_axial.glb",
+      "meshes": 207,
+      "selected": 207,
+      "bytes": 1590432
+    },
+    {
+      "file": "visceral/digestive_tract.glb",
+      "meshes": 114,
+      "selected": 114,
+      "bytes": 578108
+    },
+    {
+      "file": "visceral/respiratory_system.glb",
+      "meshes": 36,
+      "selected": 36,
+      "bytes": 351164
+    },
+    {
+      "file": "visceral/urogenital_system.glb",
+      "meshes": 26,
+      "selected": 26,
+      "bytes": 122172
+    }
+  ]
+}

@@ -1,0 +1,419 @@
+{
+  "summary": {
+    "source": "Z-Anatomy (CC-BY-SA 4.0)",
+    "original_blend_file": "Startup.blend",
+    "file_size_mb": 292.62,
+    "total_objects": 7184,
+    "total_collections": 1944,
+    "total_meshes": 2910,
+    "total_materials": 188,
+    "total_vertices": 1196134,
+    "total_polygons": 2060494,
+    "structural_breakdown": {
+      "Anatomical Geometry": 1493,
+      "Label/Joint Anchor (.j)": 1225,
+      "Origin/Insertion (.o/.i)": 178,
+      "Text/Marker (-txt/.t)": 1,
+      "Other Helpers": 14
+    },
+    "ta2_database_terms": 7299
+  },
+  "systems": {
+    "Nervous (Nervoso / Encéfalo / Nervos)": {
+      "count": 156,
+      "vertices": 139587,
+      "polygons": 202647,
+      "sample_structures": [
+        " Posterior transverse collateral sulcus",
+        "Accessory nucleus of oculomotor nerve",
+        "Angular gyrus",
+        "Anterior horn of spinal cord",
+        "Anterior occipital sulcus*"
+      ]
+    },
+    "Muscular (Muscular / Tendões)": {
+      "count": 528,
+      "vertices": 429844,
+      "polygons": 801837,
+      "sample_structures": [
+        "(Abdominal part of pectoralis major muscle)",
+        "(Opponens digiti minimi muscle of foot)",
+        "Acromial part of deltoid muscle",
+        "Anconeus muscle",
+        "Anconeus muscle.e"
+      ]
+    },
+    "Outros / Estruturas Complementares": {
+      "count": 1076,
+      "vertices": 229412,
+      "polygons": 359371,
+      "sample_structures": [
+        "(Accessory parotid gland)",
+        "(Adductor minimus)",
+        "(Iliopectineal bursa)",
+        "Abduction",
+        "Abductor digiti minimi of foot"
+      ]
+    },
+    "Skeletal (Esquelético / Ossos)": {
+      "count": 647,
+      "vertices": 249461,
+      "polygons": 480744,
+      "sample_structures": [
+        "(Anterior tibial node)",
+        "(Fibular node)",
+        "(Posterior tibial node)",
+        "Annular ligament of radius",
+        "Anterior cells of ethmoid bone"
+      ]
+    },
+    "Lymphatic & Immune (Linfático)": {
+      "count": 149,
+      "vertices": 36211,
+      "polygons": 40785,
+      "sample_structures": [
+        "(Intermediate deep inguinal node)",
+        "(Lateral lacunar node)",
+        "(Proximal deep inguinal node)",
+        "(Retropyloric nodes)",
+        "(Subpyloric nodes)"
+      ]
+    },
+    "Integumentary & Sensory (Sensorial / Olhos / Ouvidos / Pele)": {
+      "count": 90,
+      "vertices": 21923,
+      "polygons": 30566,
+      "sample_structures": [
+        "Anterior chamber of eyeball",
+        "Anterior cochlear nucleus",
+        "Anterior region of forearm",
+        "Anterior segment of eyeball",
+        "Cochlea"
+      ]
+    },
+    "Respiratory (Respiratório / Pulmões)": {
+      "count": 62,
+      "vertices": 15270,
+      "polygons": 19545,
+      "sample_structures": [
+        "Cavity of concha",
+        "Concha of auricle",
+        "Cymba conchae",
+        "Eminentia conchae",
+        "Epiglottis"
+      ]
+    },
+    "Digestive (Digestivo)": {
+      "count": 98,
+      "vertices": 19850,
+      "polygons": 30794,
+      "sample_structures": [
+        "Anterior lateral segment of liver (VI)",
+        "Anterior medial segment of liver (V)",
+        "Ascending colon",
+        "Descending colon",
+        "Duodenum"
+      ]
+    },
+    "Reproductive (Genital / Reprodutor)": {
+      "count": 13,
+      "vertices": 2025,
+      "polygons": 4005,
+      "sample_structures": [
+        "Corpus cavernosum of penis",
+        "Corpus spongiosum of penis",
+        "Epididymis",
+        "Glans penis",
+        "Prostate"
+      ]
+    },
+    "Cardiovascular (Circulatório / Coração / Vasos)": {
+      "count": 52,
+      "vertices": 36952,
+      "polygons": 59731,
+      "sample_structures": [
+        "Anterior communicating artery",
+        "Anterior inferior jugular nodes",
+        "Anterior semilunar leaflet of pulmonary valve",
+        "Carotid triangle",
+        "Fourth ventricle"
+      ]
+    },
+    "Urinary (Urinário / Renal)": {
+      "count": 22,
+      "vertices": 6094,
+      "polygons": 12097,
+      "sample_structures": [
+        "Kidney.l",
+        "Kidney.r",
+        "Suprarenal gland.l",
+        "Suprarenal gland.r",
+        "Urinary bladder"
+      ]
+    },
+    "Endocrine (Endócrino)": {
+      "count": 18,
+      "vertices": 9505,
+      "polygons": 18372,
+      "sample_structures": [
+        "Inferior parathyroid gland",
+        "Left lobe of thymus",
+        "Median cricothyroid ligament",
+        "Pineal gland",
+        "Right lobe of thymus"
+      ]
+    }
+  },
+  "top_25_heavy_structures": [
+    {
+      "name": "White matter of telencephalon",
+      "type": "Real Geometry",
+      "system": "Nervous (Nervoso / Encéfalo / Nervos)",
+      "vertices": 67646,
+      "polygons": 67644,
+      "has_pt_term": true,
+      "pt_name": "Substância branca do telencéfalo",
+      "la_name": "Substantia alba telencephali"
+    },
+    {
+      "name": "Iliotibial tract",
+      "type": "Real Geometry",
+      "system": "Skeletal (Esquelético / Ossos)",
+      "vertices": 24298,
+      "polygons": 48612,
+      "has_pt_term": true,
+      "pt_name": "Trato iliotibial",
+      "la_name": "Tractus iliotibialis"
+    },
+    {
+      "name": "External intercostal muscles",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 20663,
+      "polygons": 41357,
+      "has_pt_term": true,
+      "pt_name": "Músculos intercostais externos",
+      "la_name": "Musculi intercostales externi"
+    },
+    {
+      "name": "Internal intercostal muscles",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 20049,
+      "polygons": 40184,
+      "has_pt_term": true,
+      "pt_name": "Músculos intercostais internos",
+      "la_name": "Musculi intercostales interni"
+    },
+    {
+      "name": "Innermost intercostal muscles",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 19091,
+      "polygons": 38254,
+      "has_pt_term": true,
+      "pt_name": "Músculos intercostais íntimos",
+      "la_name": "Musculi intercostales intimi"
+    },
+    {
+      "name": "Transversus abdominis muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 17164,
+      "polygons": 34328,
+      "has_pt_term": true,
+      "pt_name": "Músculo transverso abdominal",
+      "la_name": "Musculus transversus abdominis"
+    },
+    {
+      "name": "External abdominal oblique muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 14811,
+      "polygons": 29622,
+      "has_pt_term": true,
+      "pt_name": "Músculo abdominal oblíquo externo",
+      "la_name": "Musculus obliquus externus abdominis"
+    },
+    {
+      "name": "Internal abdominal oblique muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 14411,
+      "polygons": 28869,
+      "has_pt_term": true,
+      "pt_name": "Músculo abdominal oblíquo interno",
+      "la_name": "Musculus obliquus internus abdominis"
+    },
+    {
+      "name": "Scapula",
+      "type": "Real Geometry",
+      "system": "Skeletal (Esquelético / Ossos)",
+      "vertices": 12690,
+      "polygons": 25255,
+      "has_pt_term": true,
+      "pt_name": "Escápula",
+      "la_name": "Scapula"
+    },
+    {
+      "name": "Serratus anterior muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 12618,
+      "polygons": 25240,
+      "has_pt_term": true,
+      "pt_name": "Músculo serrátil anterior",
+      "la_name": "Musculus serratus anterior"
+    },
+    {
+      "name": "Latissimus dorsi muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 10796,
+      "polygons": 21580,
+      "has_pt_term": true,
+      "pt_name": "Músculo grande dorsal",
+      "la_name": "Musculus latissimus dorsi"
+    },
+    {
+      "name": "Rectus abdominis muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 10304,
+      "polygons": 20604,
+      "has_pt_term": true,
+      "pt_name": "Músculo reto abdominal",
+      "la_name": "Musculus rectus abdominis"
+    },
+    {
+      "name": "Epicranial aponeurosis",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 10055,
+      "polygons": 20118,
+      "has_pt_term": true,
+      "pt_name": "Aponeurose epicraniana",
+      "la_name": "Galea aponeurotica"
+    },
+    {
+      "name": "Mandible",
+      "type": "Real Geometry",
+      "system": "Skeletal (Esquelético / Ossos)",
+      "vertices": 9388,
+      "polygons": 18838,
+      "has_pt_term": true,
+      "pt_name": "Mandíbula",
+      "la_name": "Mandibula"
+    },
+    {
+      "name": "Spinal dura",
+      "type": "Real Geometry",
+      "system": "Outros / Estruturas Complementares",
+      "vertices": 18104,
+      "polygons": 17501,
+      "has_pt_term": true,
+      "pt_name": "Dura espinhal",
+      "la_name": "Dura spinalis"
+    },
+    {
+      "name": "Palatopharyngeus muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 7642,
+      "polygons": 15282,
+      "has_pt_term": true,
+      "pt_name": "Músculo palatofaríngeo",
+      "la_name": "Musculus palatopharyngeus"
+    },
+    {
+      "name": "Temporal bone",
+      "type": "Real Geometry",
+      "system": "Skeletal (Esquelético / Ossos)",
+      "vertices": 7051,
+      "polygons": 14094,
+      "has_pt_term": true,
+      "pt_name": "Osso temporal",
+      "la_name": "Os temporale"
+    },
+    {
+      "name": "Humero-ulnar head of flexor digitorum superficialis",
+      "type": "Real Geometry",
+      "system": "Skeletal (Esquelético / Ossos)",
+      "vertices": 6401,
+      "polygons": 12798,
+      "has_pt_term": true,
+      "pt_name": "Cabeça úmero-ulnar do flexor superficial dos dedos",
+      "la_name": "Caput humeroulnare flexoris superficialis digitorum"
+    },
+    {
+      "name": "Interosseous membrane of leg",
+      "type": "Real Geometry",
+      "system": "Outros / Estruturas Complementares",
+      "vertices": 6321,
+      "polygons": 12642,
+      "has_pt_term": true,
+      "pt_name": "Membrana interóssea da perna",
+      "la_name": "Membrana interossea cruris"
+    },
+    {
+      "name": "Temporoparietalis muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 5974,
+      "polygons": 11972,
+      "has_pt_term": true,
+      "pt_name": "Músculo temporoparietal",
+      "la_name": "Musculus temporoparietalis"
+    },
+    {
+      "name": "Temporalis muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 5126,
+      "polygons": 10260,
+      "has_pt_term": true,
+      "pt_name": "Músculo temporal",
+      "la_name": "Musculus temporalis"
+    },
+    {
+      "name": "Hippocampal commissure",
+      "type": "Real Geometry",
+      "system": "Outros / Estruturas Complementares",
+      "vertices": 5110,
+      "polygons": 10213,
+      "has_pt_term": true,
+      "pt_name": "Comissura hipocampal",
+      "la_name": "Commissura hippocampi"
+    },
+    {
+      "name": "Pons",
+      "type": "Real Geometry",
+      "system": "Nervous (Nervoso / Encéfalo / Nervos)",
+      "vertices": 5088,
+      "polygons": 10171,
+      "has_pt_term": true,
+      "pt_name": "Pons",
+      "la_name": "Pons"
+    },
+    {
+      "name": "Sixth rib",
+      "type": "Real Geometry",
+      "system": "Skeletal (Esquelético / Ossos)",
+      "vertices": 5078,
+      "polygons": 10092,
+      "has_pt_term": true,
+      "pt_name": "Sexta costela",
+      "la_name": "Sexta costa"
+    },
+    {
+      "name": "Iliocostalis lumborum muscle",
+      "type": "Real Geometry",
+      "system": "Muscular (Muscular / Tendões)",
+      "vertices": 5019,
+      "polygons": 10038,
+      "has_pt_term": true,
+      "pt_name": "Músculo iliocostal lombar",
+      "la_name": "Musculus iliocostalis lumborum"
+    }
+  ]
+}

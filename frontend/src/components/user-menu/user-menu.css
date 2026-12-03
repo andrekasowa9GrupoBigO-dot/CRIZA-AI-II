@@ -1,0 +1,22 @@
+.user-menu { position: fixed; z-index: 300; top: 12px; right: 16px; font-family: var(--font-body, sans-serif); }
+.user-menu__trigger { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 2px solid rgba(20, 184, 166, 0.45); border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(94, 234, 212, 0.24), rgba(13, 25, 38, 0.9)); cursor: pointer; box-shadow: 0 0 18px rgba(20, 184, 166, 0.22), 0 6px 18px rgba(0, 0, 0, 0.35); transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+.user-menu__trigger:hover { border-color: rgba(94, 234, 212, 0.85); box-shadow: 0 0 24px rgba(20, 184, 166, 0.35); transform: translateY(-1px); }
+.user-menu__avatar { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.user-menu__initials { font: 700 0.84rem var(--font-heading, 'Plus Jakarta Sans', sans-serif); letter-spacing: 0.03em; color: #99f6e4; line-height: 1; }
+.user-menu__photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.user-menu__photo[hidden], .user-menu__initials[hidden] { display: none; }
+
+.user-menu__dropdown { position: absolute; top: calc(100% + 8px); right: 0; display: grid; gap: 2px; width: 268px; padding: 0.55rem; border: 1px solid rgba(20, 184, 166, 0.3); border-radius: 16px; background: rgba(11, 22, 35, 0.97); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); backdrop-filter: blur(18px); }
+.user-menu__dropdown[hidden] { display: none; }
+.user-menu__head { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; margin-bottom: 0.35rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.user-menu__head-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; overflow: hidden; border: 1px solid rgba(94, 234, 212, 0.5); border-radius: 50%; background: rgba(20, 184, 166, 0.12); }
+.user-menu__head div { display: grid; gap: 0.1rem; min-width: 0; }
+.user-menu__head strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.82rem; }
+.user-menu__head small { color: #5eead4; font-size: 0.68rem; }
+.user-menu__dropdown > button { padding: 0.55rem 0.65rem; border: 0; border-radius: 10px; background: transparent; color: #c8dde1; font: 600 0.78rem var(--font-body, sans-serif); text-align: left; cursor: pointer; }
+.user-menu__dropdown > button:hover { background: rgba(20, 184, 166, 0.12); color: #5eead4; }
+.user-menu__dropdown > button.is-danger { color: #fca5a5; }
+
+@media (max-width: 620px) {
+  .user-menu { top: 8px; right: 10px; }
+}

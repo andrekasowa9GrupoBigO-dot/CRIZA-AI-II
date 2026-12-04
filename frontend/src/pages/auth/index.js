@@ -328,9 +328,13 @@ export default function renderAuth(rootElement) {
     googleError.hidden = true;
   }
 
-  rootElement.querySelector('[data-google-open]').addEventListener('click', () => {
-    googleError.hidden = true;
-    googleModal.hidden = false;
+  rootElement.querySelector('[data-google-open]').addEventListener('click', async () => {
+    clearError();
+    try {
+      await loginWithGoogleSimulated();
+    } catch (error) {
+      showError(error?.message || 'Não foi possível iniciar a autenticação Google.');
+    }
   });
   rootElement.querySelectorAll('[data-google-close]').forEach((button) => {
     button.addEventListener('click', closeGoogleModal);

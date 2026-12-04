@@ -89,10 +89,10 @@ export default function renderSettings(rootElement) {
           <header class="criza-settings__card-head">
             <div>
               <p class="criza-settings__eyebrow">AUDIO PROFILE</p>
-              <h2>Clonagem de Voz Personalizada</h2>
-              <p>Português Angolano · amostra de 20 segundos</p>
+              <h2>Voz do Assistente</h2>
+              <p>Síntese Gemini e reconhecimento no navegador, com alternativa por servidor</p>
             </div>
-            <span class="criza-settings__tag">ELEVENLABS / FISH AUDIO</span>
+            <span class="criza-settings__tag">GEMINI STT / TTS</span>
           </header>
 
           <form class="voice-profile-form">
@@ -158,7 +158,7 @@ export default function renderSettings(rootElement) {
           <div class="integration-list">
             <div class="integration-row"><span class="integration-row__icon">${icon('ollama')}</span><div><strong>Motor local</strong><small>Modelo e embeddings no dispositivo</small></div><span class="integration-row__status" data-integration-ollama>A VERIFICAR</span></div>
             <div class="integration-row"><span class="integration-row__icon">${icon('api')}</span><div><strong>Nuvem rápida</strong><small>Provedor remoto configurado</small></div><span class="integration-row__status is-online">DISPONÍVEL</span></div>
-            <div class="integration-row"><span class="integration-row__icon">${icon('voice')}</span><div><strong>Voz</strong><small>Perfis clonados e síntese do navegador</small></div><span class="integration-row__status">CONFIGURÁVEL</span></div>
+            <div class="integration-row"><span class="integration-row__icon">${icon('voice')}</span><div><strong>Voz</strong><small>Gemini TTS e reconhecimento de fala</small></div><span class="integration-row__status">CONFIGURÁVEL</span></div>
           </div>
           <p class="criza-settings__hint" data-system-hint>A contactar o backend CRIZA…</p>
           <button type="button" class="button button-accent" data-test-connection>Testar Conexão</button>
@@ -189,6 +189,17 @@ export default function renderSettings(rootElement) {
   const voiceFilePreview = rootElement.querySelector('[data-voice-file-preview]');
   const voiceFileName = rootElement.querySelector('[data-voice-file-name]');
   const privacyMessage = rootElement.querySelector('[data-privacy-message]');
+
+  // C2 enables standard STT/TTS only. Voice cloning remains disabled until
+  // verifiable consent, ownership, retention and deletion controls are designed.
+  if (form) {
+    form.hidden = true;
+    const notice = document.createElement('p');
+    notice.className = 'criza-settings__hint';
+    notice.textContent = 'A clonagem de voz está desactivada. O CRIZA utiliza a voz padrão Gemini quando configurada e recorre à síntese do navegador como alternativa. Nenhuma amostra vocal é armazenada.';
+    form.before(notice);
+    form.querySelectorAll('input, button').forEach((control) => { control.disabled = true; });
+  }
 
   function setVoiceFilePreview(file) {
     if (!file) {

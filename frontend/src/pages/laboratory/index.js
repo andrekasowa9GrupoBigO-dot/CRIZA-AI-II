@@ -8,6 +8,7 @@ import { sendChatMessage } from '../../services/api/chatService.js';
 import { consumeLabFocus } from '../../stores/lab/labFocusStore.js';
 import { voiceEngine } from '../../services/voice/voiceEngine.js';
 import { renderMarkdown } from '../../utils/renderMarkdown.js';
+import { classifyAnatomyStructure } from './anatomyCatalog.js';
 
 const METADATA_URL = '/models/anatomy/metadata/z_anatomy_index.json';
 const COMPLETE_MODEL_URL = '/models/z-anatomy-complete.glb';
@@ -33,6 +34,12 @@ const SYSTEMS = [
   { id: 'nervous', number: '7', label: 'Nervoso e Sentidos', color: '#facc15', icon: '<path d="M32 8a10 10 0 0 0-10 10 9 9 0 0 0-4 17 9 9 0 0 0 6 13 9 9 0 0 0 16 0 9 9 0 0 0 6-13 9 9 0 0 0-4-17A10 10 0 0 0 32 8z"/><path d="M32 18v28M22 26l8 6M42 26l-8 6"/>', groups: ['nervous'], match: null, description: 'Cérebro, medula e nervos periféricos: coordenação, percepção sensorial e controlo motor integrado.' },
   { id: 'visceral', number: '8', label: 'Visceral', color: '#34d399', icon: '<path d="M18 20h28a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8z"/><path d="M20 28c6 6 18 6 24 0M20 44c6-6 18-6 24 0"/>', groups: ['visceral'], match: null, description: 'Órgãos internos dos sistemas digestivo, respiratório e urogenital, incluindo fígado, pulmões, estômago e rins.' },
   { id: 'regions', number: '9', label: 'Regiões do Corpo', color: '#38bdf8', icon: '<path d="M32 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/><path d="M24 22h16l6 14-6 4 4 16H26l4-16-6-4z"/>', groups: [], match: /region|região|cavity|cavidade/i, description: 'Divisões topográficas do corpo e referências anatómicas de superfície usadas para localizar estruturas.' },
+  { id: 'digestive', number: '10', label: 'Digestivo', color: '#e9a36b', icon: '<path d="M18 12c-4 8-4 28 4 38 6 7 17 2 16-7-1-6-7-7-8-13-1-5 3-8 8-8 6 0 10 4 10 10"/>', groups: ['visceral'], match: /liver|hepat|gall.?bladder|stomach|gaster|intestin|duodenum|jejunum|ileum|colon|rectum|pancreas|esophag|appendix|cecum|biliary/i, description: 'Órgãos e estruturas do tubo digestivo e órgãos anexos, responsáveis pela ingestão, digestão, absorção e eliminação.' },
+  { id: 'respiratory', number: '11', label: 'Respiratório', color: '#f28b9b', icon: '<path d="M31 12v18M31 30c-7-14-17-13-20 2-4 18 5 24 18 18M33 30c7-14 17-13 20 2 4 18-5 24-18 18"/>', groups: ['visceral'], match: /lung|pulmon|bronch|trache|laryn|pharyn|respiratory|pleura|alveol|diaphragm/i, description: 'Vias aéreas, pulmões e estruturas associadas às trocas gasosas e ventilação pulmonar.' },
+  { id: 'urinary', number: '12', label: 'Urinário', color: '#c084fc', icon: '<path d="M18 14c-8 0-10 12-7 22 3 9 12 10 17 2V18c-3-3-6-4-10-4zM46 14c8 0 10 12 7 22-3 9-12 10-17 2V18c3-3 6-4 10-4zM25 38h14M32 38v16"/>', groups: ['visceral'], match: /kidney|renal|ureter|urinary|urinary bladder|urethra|nephro/i, description: 'Rins, vias urinárias e estruturas responsáveis pela filtração sanguínea, formação e excreção da urina.' },
+  { id: 'reproductive', number: '13', label: 'Reprodutor', color: '#ec8ac4', icon: '<path d="M32 10v14M22 20c-10 0-13 12-6 19 5 5 11 3 16-3 5 6 11 8 16 3 7-7 4-19-6-19"/>', groups: ['visceral'], match: /testis|testicle|epididym|prostat|seminal|penis|scrot|ovary|ovarian|uter|vagin|vulva|clitoris|fallopian|uterine tube|reproductive|labium|labia/i, description: 'Órgãos e vias reprodutoras femininas e masculinas, associados à reprodução humana.' },
+  { id: 'endocrine', number: '14', label: 'Endócrino', color: '#fbbf24', icon: '<path d="M32 8v48M17 18c8-6 22-6 30 0M17 46c8 6 22 6 30 0M22 32h20"/>', groups: ['visceral', 'nervous'], match: /thyroid|parathyroid|adrenal|suprarenal|pituitary|hypophysis|pineal|endocrine|islet of langerhans|pancreatic islet/i, description: 'Glândulas e tecidos endócrinos que regulam metabolismo, crescimento, reprodução e homeostase por meio de hormonas.' },
+  { id: 'sensory', number: '15', label: 'Sensorial e Tegumentar', color: '#67c7d4', icon: '<path d="M5 32s10-16 27-16 27 16 27 16-10 16-27 16S5 32 5 32z"/><circle cx="32" cy="32" r="7"/>', groups: ['nervous', 'visceral', 'skeletal'], match: /eyeball|eye|retina|cornea|iris|lens|ear|cochlea|auricle|tympan|vestibul|olfactory|taste bud|skin|epiderm|dermis|hair follicle|nail|integument|sensory/i, description: 'Estruturas dos órgãos dos sentidos e do sistema tegumentar, incluindo visão, audição, equilíbrio, olfação, gustação e proteção cutânea.' },
 ];
 
 const SYSTEM_BY_ID = Object.fromEntries(SYSTEMS.map((system) => [system.id, system]));
@@ -425,14 +432,12 @@ function _systemsForMesh(mesh) {
   if (mesh?.userData?.systemId) return [mesh.userData.systemId];
   const group = String(mesh?.userData?.subsystem || '');
   const name = String(mesh?.name || '');
-  const matched = SYSTEMS
-    .filter((system) => system.match && system.match.test(name) && (!system.groups.length || system.groups.includes(group)))
-    .map((system) => system.id);
+  const classified = classifyAnatomyStructure(group, name);
+  if (classified && SYSTEM_BY_ID[classified]) return [classified];
   const base = SYSTEMS
     .filter((system) => !system.match && system.groups.includes(group))
     .map((system) => system.id);
-  const ids = [...new Set([...base, ...matched])];
-  return ids.length ? ids : ['uncategorized'];
+  return base.length ? base : ['uncategorized'];
 }
 
 function _filesForSystem(id) {
@@ -993,7 +998,9 @@ export default function render(root) {
       mesh.userData.subsystem = sub;
       mesh.userData.isFascia = /fascia|tendon|aponeurosis|retinaculum/i.test(mesh.name);
       if (!mesh.userData.originalMaterial) mesh.userData.originalMaterial = _cloneMaterial(mesh.material);
-      const spec = _material(sub, mesh.name);
+      const systemId = classifyAnatomyStructure(sub, mesh.name) || sub;
+      mesh.userData.systemId = systemId;
+      const spec = _material(systemId, mesh.name);
       mesh.material = spec.material.clone();
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = 0; });
@@ -1009,22 +1016,24 @@ export default function render(root) {
       const extras = mesh.userData || {};
       const systemIndex = Number(extras.system_index || 0);
       const system = SYSTEMS.find((item) => Number(item.number) === systemIndex);
-      const systemId = system?.id || 'uncategorized';
+      const legacySystemId = system?.id || 'uncategorized';
       const subsystem = extras.system_subsystem || system?.groups?.[0] || 'visceral';
       const sourceName = String(extras.source_name || mesh.name || 'Estrutura').trim();
+      const classifiedSystemId = classifyAnatomyStructure(subsystem, sourceName);
+      const systemId = classifiedSystemId || legacySystemId;
       mesh.userData.systemId = systemId;
       mesh.userData.systemIndex = systemIndex;
       mesh.userData.subsystem = subsystem;
       mesh.userData.sourceName = sourceName;
       mesh.userData.isFascia = /fascia|tendon|aponeurosis|retinaculum/i.test(sourceName);
       mesh.name = sourceName;
-      const spec = _material(subsystem, sourceName);
+      const spec = _material(systemId === 'uncategorized' ? subsystem : systemId, sourceName);
       mesh.material = spec.material.clone();
       mesh.userData.originalMaterial = spec.material;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = 0; });
       mesh.visible = state.visibleSystems.has(systemId);
-      if (systemId === 'visceral' && EXTERNAL_VISCERAL.test(sourceName)) {
+      if (systemId === 'reproductive' && EXTERNAL_VISCERAL.test(sourceName)) {
         mesh.userData.externalVisceral = true;
         mesh.visible = false;
       }

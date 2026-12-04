@@ -1,55 +1,69 @@
-# Supabase RLS rollout — CRIZA AI
+# Supabase Auth and RLS rollout — CRIZA AI
 
-**Status:** emergency containment applied; application-level RLS integration pending.
+**Status:** application integration committed to the working branch; live migration and end-to-end verification still pending.
 **Supabase project:** CRIZA (cnesjnpithkndalevtew)
 **Working branch:** security/rls-fastapi-context
 
-## 1. Applied containment
+## 1. Emergency containment already applied
 
-Migration criza_rls_emergency_lockdown was applied on 2026-12-04.
-It enabled RLS on the 16 audited tables and revoked all table privileges from PUBLIC, anon and authenticated. No permissive policies were created.
+Migration `criza_rls_emergency_lockdown` was applied on 2026-12-04. RLS was enabled on the 16 audited CRIZA tables and table privileges were revoked from `PUBLIC`, `anon` and `authenticated`. No permissive policies were created.
 
 Tables: users, user_profiles, conversations, messages, agents, agent_executions, tasks, memories, learning_progress, generated_media, integrations, permissions, audit_logs, sources, knowledge_documents and knowledge_chunks.
 
-Verification confirmed RLS enabled on all 16 tables and no remaining table grants to anon, authenticated or PUBLIC.
+Verification confirmed RLS enabled on all 16 tables and no remaining table grants to anon, authenticated or PUBLIC. This remains containment, not final authorization: administrative roles and `service_role` bypass RLS.
 
-This is containment, not the final authorization design. With no policies, non-bypass roles are denied by default. PostgreSQL roles with BYPASSRLS (including service_role and the administrative postgres role) still bypass RLS. Never expose their credentials to the browser.
+## 2. Authentication architecture now implemented in the branch
 
-## 2. Schema compatibility blocker
+- Supabase Auth is the sole credential and session authority.
+- Frontend uses `@supabase/supabase-js` for email/password registration, login, token refresh, logout and Google OAuth initiation.
+- FastAPI validates each Bearer token against the Supabase Auth `/auth/v1/user` endpoint. Invalid, expired or revoked sessions fail closed.
+- `public.user_accounts.id` mirrors `auth.users.id`; an Auth trigger provisions the CRIZA profile.
+- Existing `public.users` rows are linked through `auth_user_id`, preserving their primary keys and foreign-key relationships.
+- FastAPI sets the verified subject as transaction-local PostgreSQL JWT context and switches to the `authenticated` role for request sessions. The context is reapplied after every transaction boundary, avoiding connection-pool identity leakage.
+- A separate `service_role` session is reserved for the API-key-protected knowledge ingestion/deletion endpoints.
+- The old custom password/session Alembic revisions are now no-ops; no local password hashes or `auth_sessions` are used for authentication.
 
-The live public schema does not contain user_accounts or auth_sessions, required by backend/app/db/models.py and backend/app/api/auth.py. It also does not contain the current ORM's conversation_sessions or conversation_messages tables.
+## 3. Database migration
 
-The repository has database/migrations/004_architecture_v2.sql and Alembic revisions 0002_auth_accounts onward, but the live database reports no Alembic migration history.
+`database/migrations/006_supabase_auth_rls.sql` provisions the Auth-linked profile mirror, backfills matching existing Auth identities, creates the conversation and private-media tables expected by the current ORM, and installs ownership policies and least-privilege grants.
 
-Do not enable the runtime role or switch FastAPI to it until the real schema migration sequence has been reconciled and applied. Do not drop or rename legacy users, conversations or messages tables to match ORM names.
+The migration intentionally does not drop or rename legacy tables and does not modify APFU tables `perfis` or `pedidos_senha`, nor their policies/functions.
 
-## 3. Final runtime design
+**Do not mark this migration applied until its SQL has been reviewed against the live schema.** The previous live schema had no Alembic migration history. Do not run the old SQL migrations or Alembic chain blindly; reconcile the baseline first.
 
-1. Create a dedicated criza_runtime role with NOLOGIN and NOBYPASSRLS.
-2. Allow only the trusted backend database login to SET LOCAL ROLE criza_runtime inside each request transaction.
-3. Resolve the opaque Bearer session on the server, then set app.user_id with transaction-local set_config(..., true).
-4. Never accept a request-supplied user ID, email or role as the authorization identity.
-5. Scope user-owned rows to the transaction-local identity. Child rows inherit ownership through their parent relation.
-6. Keep shared agent catalogue and approved knowledge content read-only to the runtime role unless a separately authorized ingestion operation is in progress.
-7. Keep editorial/admin operations denied until a formal server-side role model exists.
-8. Add integration tests for user A versus user B, missing/expired/revoked sessions, CRUD isolation and connection-pool context reset.
+## 4. Required environment configuration
 
-Authentication bootstrap (register/login) must be handled explicitly; ordinary user-owned policies must not be weakened to permit unauthenticated access to all account rows.
+Frontend:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` (publishable/anon key only)
+- `VITE_API_URL`
 
-## 4. Existing SECURITY DEFINER functions — preserve unrelated APFU behavior
+Backend:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `DATABASE_URL` using the trusted backend database login, never a browser-visible credential.
 
-get_meu_clube_id() and is_admin() are referenced by existing RLS policies on APFU tables. Do not revoke their execution or alter their logic without reviewing those policies.
+Never place the Supabase `service_role` key or database password in frontend variables. The database login must be able to `SET LOCAL ROLE authenticated` and, for the protected ingestion worker, `SET LOCAL ROLE service_role`.
 
-handle_new_user() is attached to an Auth trigger. Trigger invocation must continue to work.
+Google OAuth also requires enabling the Google provider in Supabase Auth and configuring the Google OAuth client and redirect URLs.
 
-gerar_proxima_licenca(date) was not found attached to a trigger or referenced by a policy. Tighten its execution grants only after confirming all APFU call sites.
+## 5. Security and regression gates
 
-All SECURITY DEFINER functions must retain a fixed safe search_path and fully qualified object references.
+Before production use:
+1. Apply migration 006 only after schema preflight and verify every created policy/grant.
+2. Confirm the deployed backend uses the trusted database login and the request transaction hook successfully assumes `authenticated`.
+3. Configure Supabase email confirmation and password policy deliberately.
+4. Run frontend build and backend tests.
+5. Test registration, email confirmation, login, refresh, logout, invalid/expired tokens and Google OAuth.
+6. Prove user A cannot read or modify user B's profile, conversations, messages, media, memories, progress or integrations.
+7. Verify RLS context resets across pooled connections and after commit/rollback.
+8. Verify API-key-protected knowledge ingestion still works and ordinary users cannot write shared knowledge.
+9. Run regression tests for agents, RAG, clinical workflows and existing APFU functions/policies.
 
-## 5. Supabase Auth password protection
+## 6. APFU preservation
 
-The compromised-password protection setting belongs to Supabase Auth. CRIZA's current FastAPI authentication is custom and does not use Supabase Auth for its Bearer sessions. Treat this as a separate hardening task for applications that actually use Supabase Auth; it does not replace password checks in FastAPI.
+Existing APFU tables `perfis` and `pedidos_senha` and their policies are outside this rollout. In particular, `get_meu_clube_id()` and `is_admin()` are used by APFU policies; do not revoke their execution or change their logic without a separate dependency review. Keep all SECURITY DEFINER functions on a fixed safe `search_path` with qualified object references.
 
-## 6. Rollout gate
+## 7. Completion criteria
 
-Do not mark the security work complete until the live schema matches the deployed migration state; FastAPI uses the non-bypass runtime role; all 16 tables have intentional policies or explicit deny-all behavior; anon/authenticated access remains unavailable unless explicitly required; tests prove that two users cannot access each other's data; and authentication, conversations, RAG, agents and existing APFU flows pass regression tests.
+Security is complete only after the live migration, frontend/backend configuration and regression gates above pass. A successful GitHub commit is not evidence that the live database or deployed application is already migrated.

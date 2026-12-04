@@ -149,7 +149,7 @@ class KnowledgeDocumentItem(BaseModel):
     id: str
     document_id: str
     title: str
-    filename: str
+    filename: str | None = None
     category: str
     chunk_count: int = Field(ge=0)
     created_at: datetime | None = None

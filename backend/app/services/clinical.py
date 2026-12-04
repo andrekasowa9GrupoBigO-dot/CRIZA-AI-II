@@ -260,7 +260,17 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
             if feedback:
                 case_data["feedback"] = {"narrative": feedback.narrative, "recommendations": feedback.recommendations}
     session_payload = {**_session_view(session), "caseId": case.legacy_case_id,
-        "responses": responses, "orderedExams": ordered}
+        "responses": responses, "orderedExams": ordered,
+        "totalExamCost": sum(float(item.get("cost") or 0) for item in ordered),
+        "evaluation": case_data.get("assessment"),
+        "feedback": ({
+            "agent": "clinical_reasoning",
+            "agentDisplayName": "Coordenador Clínico & Raciocínio Clínico",
+            "collaborators": ["Coordenador Clínico", "Raciocínio Clínico", "Tutor Médico"],
+            "narrative": case_data["feedback"].get("narrative", ""),
+            "studyRecommendations": case_data["feedback"].get("recommendations", []),
+            "disclaimer": "Simulação académica. Não substitui protocolos hospitalares nem supervisão clínica real.",
+        } if case_data.get("feedback") else None)}
     return {"session": session_payload, "caseData": case_data}
 
 async def save_stage(db: AsyncSession, user: UserAccount, session_id: UUID, payload) -> dict:

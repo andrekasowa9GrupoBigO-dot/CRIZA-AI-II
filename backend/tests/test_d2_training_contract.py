@@ -19,21 +19,21 @@ def _has_current_user_dependency(route):
 
 def test_training_api_routes_are_registered_on_router():
     routes = _route_map(training_router)
-    assert {"/stats", "/ingest-text", "/ingest-pdf", "/documents", "/feedback"} <= set(routes)
+    assert {"/training/stats", "/training/ingest-text", "/training/ingest-pdf", "/training/documents", "/training/feedback"} <= set(routes)
 
 
 def test_knowledge_and_training_routes_require_authentication():
     knowledge_routes = _route_map(knowledge_router)
     training_routes = _route_map(training_router)
-    protected_knowledge = [("/documents", "GET"), ("/documents", "POST"), ("/documents/{doc_id}", "DELETE"), ("/search", "POST")]
-    protected_training = [("/stats", "GET"), ("/ingest-text", "POST"), ("/ingest-pdf", "POST"), ("/documents", "GET"), ("/documents", "DELETE"), ("/feedback", "POST")]
+    protected_knowledge = [("/knowledge/documents", "GET"), ("/knowledge/documents", "POST"), ("/knowledge/documents/{doc_id}", "DELETE"), ("/knowledge/search", "POST")]
+    protected_training = [("/training/stats", "GET"), ("/training/ingest-text", "POST"), ("/training/ingest-pdf", "POST"), ("/training/documents", "GET"), ("/training/documents", "DELETE"), ("/training/feedback", "POST")]
 
     for path, method in protected_knowledge:
-        route = next(item for item in knowledge_router.routes if isinstance(item, APIRoute) and item.path == path and method in item.methods)
+        route = next(item for item in knowledge_router.routes if isinstance(item, APIRoute) and f"/knowledge{item.path}" == path and method in item.methods)
         assert _has_current_user_dependency(route), f"knowledge:{method} {path}"
 
     for path, method in protected_training:
-        route = next(item for item in training_router.routes if isinstance(item, APIRoute) and item.path == path and method in item.methods)
+        route = next(item for item in training_router.routes if isinstance(item, APIRoute) and f"/training{item.path}" == path and method in item.methods)
         assert _has_current_user_dependency(route), f"training:{method} {path}"
 
 

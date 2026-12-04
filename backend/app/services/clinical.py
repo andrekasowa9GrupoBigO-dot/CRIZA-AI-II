@@ -23,6 +23,9 @@ def _session_view(session: ClinicalSession) -> dict:
         "status": session.status,
         "currentStage": session.current_stage,
         "unlockedStage": session.unlocked_stage,
+        "timerTotalSeconds": session.timer_total_seconds,
+        "timerRemainingSeconds": session.timer_remaining_seconds,
+        "timerPaused": session.timer_paused,
         "startedAt": session.started_at.isoformat() if session.started_at else None,
         "updatedAt": session.updated_at.isoformat() if session.updated_at else None,
         "completedAt": session.completed_at.isoformat() if session.completed_at else None,
@@ -167,6 +170,8 @@ async def create_session(db: AsyncSession, user: UserAccount, payload) -> dict:
     session = ClinicalSession(
         owner_user_id=user.id, case_version_id=version.id, mode=payload.mode,
         status="active", current_stage=1, unlocked_stage=8 if payload.mode == "study" else 1,
+        timer_total_seconds=(payload.challenge_minutes or 0) * 60,
+        timer_remaining_seconds=(payload.challenge_minutes or 0) * 60,
     )
     db.add(session)
     await db.commit()
@@ -191,7 +196,12 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
     case_result = await db.execute(select(ClinicalCase).where(ClinicalCase.id == version.case_id))
     case = case_result.scalar_one()
     response_rows = await db.execute(select(ClinicalResponse).where(ClinicalResponse.session_id == session.id))
-    responses = {r.stage_key: r.response for r in response_rows.scalars().all()}
+    responses = {}
+    for response_record in response_rows.scalars().all():
+        if response_record.stage_key == "responses":
+            responses.update(response_record.response or {})
+        else:
+            responses[response_record.stage_key] = response_record.response
     exam_rows = await db.execute(select(ClinicalExamOrder).where(ClinicalExamOrder.session_id == session.id))
     ordered = [e.exam_snapshot for e in exam_rows.scalars().all()]
     data = _content(version)

@@ -748,3 +748,5 @@ A presença dos ficheiros no repositório não significa que todos já estejam l
 ## C3 — Multimodalidade
 
 A implementação de upload privado, análise educativa de imagens/documentos e gestão de activos multimodais está documentada em [C3 — Multimodalidade e gestão privada de ficheiros](docs/architecture/C3_MULTIMODAL_IMPLEMENTATION.md).
+
+A integração do atlas anatómico 3D, os sistemas anatómicos, a classificação TA2 e as regras de colorização estão documentados em [C4 — Laboratório de Anatomia 3D e integração Z-Anatomy](docs/architecture/C4_ANATOMY_3D_IMPLEMENTATION.md).

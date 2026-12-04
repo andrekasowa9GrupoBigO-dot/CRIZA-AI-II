@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.db.models import UserAccount
 from app.db.session import get_db
 from app.schemas import (
-    EmailStr, OkResponse, OnboardingEnvelope, OnboardingUpdate,
+    EmailStr, OnboardingEnvelope, OnboardingUpdate,
     OnboardingUpdateResponse, ProfileEnvelope, ProfileUpdate,
     ProfilesEnvelope, UserEnvelope,
 )
@@ -80,13 +80,6 @@ async def me(user: UserAccount = Depends(current_user)):
 @router.get("/profiles", response_model=ProfilesEnvelope)
 async def profiles(user: UserAccount = Depends(current_user)):
     return {"profiles": [_public_user(user)]}
-
-
-@router.post("/logout", response_model=OkResponse)
-async def logout(user: UserAccount = Depends(current_user)):
-    # Supabase signOut is performed by the frontend SDK; this endpoint only
-    # preserves compatibility for clients that still call the FastAPI route.
-    return {"ok": True}
 
 
 @profile_router.get("/profile/by-email", response_model=ProfileEnvelope)

@@ -8,7 +8,7 @@ O **CRIZA AI** é uma plataforma educacional em desenvolvimento que reúne ferra
 
 Este repositório é desenvolvido de forma colaborativa. A sua organização técnica deve permitir que diferentes membros da equipa trabalhem em módulos independentes, respeitando contratos, responsabilidades e decisões arquitecturais comuns.
 
-> **Estado do projecto:** em desenvolvimento. O backend Python/FastAPI é a direcção arquitectural para novas funcionalidades. O servidor Node.js/Express continua presente como implementação legada durante a migração. A documentação distingue a arquitectura prevista dos componentes que já possuem implementação inicial; a presença de código não significa validação de produção.
+> **Estado do projecto:** a arquitectura principal está consolidada com frontend Vite, backend FastAPI, Supabase Auth e PostgreSQL com RLS. O FastAPI é o único backend de referência para novas funcionalidades e produção; componentes Express antigos podem permanecer no repositório como legado, mas não fazem parte do fluxo principal. A preparação para deploy na Vercel está documentada; a validação de produção depende da configuração das credenciais e dos testes pós-publicação.
 
 ---
 
@@ -635,17 +635,16 @@ O repositório encontra-se numa fase de evolução arquitectural e migração pr
 
 | Componente | Situação documentada |
 |---|---|
-| Frontend Vite | Estrutura de aplicação presente no repositório. |
-| Backend FastAPI | API e routers iniciais presentes. |
-| Agentes LangGraph | Implementação inicial presente. |
-| Model Gateway Gemini | Integração inicial presente no backend. |
-| Conversas e persistência | Implementação inicial com SQLAlchemy assíncrono documentada. |
-| RAG e pgvector | Fluxos iniciais de ingestão e pesquisa documentados. |
-| PostgreSQL | Serviço local definido em Docker Compose. |
-| Redis | Serviço local definido; integração funcional deve ser confirmada por módulo. |
-| Object Storage | Configuração prevista; não assumir integração completa. |
-| Express | Mantido como legado durante a migração. |
-| Validação de produção | Não declarada como concluída. |
+| Frontend Vite | Aplicação implementada; configuração Vercel e fallback SPA adicionados. |
+| Backend FastAPI | Backend principal, com endpoints de autenticação, agentes, conversas, RAG, voz, media e casos clínicos. |
+| Autenticação | Supabase Auth no frontend e validação de sessão no FastAPI. |
+| PostgreSQL / RLS | Políticas RLS e privilégios mínimos aplicados às tabelas CRIZA; APFU preservado. |
+| Agentes LangGraph / Gemini | Integração presente; requer `GEMINI_API_KEY` no ambiente de produção. |
+| RAG e pgvector | Ingestão e recuperação implementadas; requer chave de ingestão e Gemini. |
+| Object Storage | Adaptador S3 compatível com Supabase Storage; requer bucket privado e credenciais S3. |
+| Express | Código legado, fora do caminho principal de produção. |
+| Deploy Vercel | Guia de dois projectos (frontend e backend) disponível em `docs/deployment/VERCEL_DEPLOYMENT.md`. |
+| Validação de produção | Pendente até concluir a configuração dos projectos, segredos e testes reais pós-deploy. |
 
 Este quadro é um resumo de orientação e não substitui testes ou inspecção do código. A equipa deve actualizar esta secção quando houver alterações materiais no estado dos componentes.
 
@@ -658,6 +657,7 @@ Este quadro é um resumo de orientação e não substitui testes ou inspecção 
 - [Documentação específica do backend](backend/README.md)
 - [Exemplo de configuração do backend](backend/.env.example)
 - [Configuração Docker dos serviços locais](infrastructure/docker/docker-compose.yml)
+- [Guia de deploy do frontend e FastAPI na Vercel](docs/deployment/VERCEL_DEPLOYMENT.md)
 - [Workflows de integração contínua](.github/workflows/)
 
 ---

@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from app.db.models import ClinicalCase, ClinicalCaseVersion
 from app.db.session import AsyncSessionLocal
-from app.schemas.clinical import ClinicalCaseWeights
+from app.clinical_schemas import ClinicalCaseWeights
 
 SEED_PATH = Path(__file__).resolve().parents[1] / "app" / "data" / "clinical_cases_seed.json"
 

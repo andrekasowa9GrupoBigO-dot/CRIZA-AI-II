@@ -26,12 +26,21 @@ def _s3_client():
         raise MediaStorageError("Credenciais do armazenamento de objectos não configuradas.")
     try:
         import boto3
+        from botocore.config import Config
+
         return boto3.client(
             "s3",
             endpoint_url=settings.object_storage_endpoint,
             aws_access_key_id=settings.object_storage_access_key,
             aws_secret_access_key=settings.object_storage_secret_key,
             region_name=settings.object_storage_region,
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                connect_timeout=5,
+                read_timeout=30,
+                retries={"max_attempts": 3, "mode": "standard"},
+            ),
         )
     except Exception as exc:
         raise MediaStorageError("Não foi possível inicializar o armazenamento S3.") from exc
@@ -46,7 +55,6 @@ def _put_sync(storage_key: str, content: bytes, mime_type: str) -> str:
                 Key=storage_key,
                 Body=content,
                 ContentType=mime_type,
-                ServerSideEncryption="AES256",
             )
         except MediaStorageError:
             raise
@@ -67,10 +75,14 @@ def _get_sync(storage_key: str, backend: str) -> bytes:
     try:
         if backend == "s3":
             response = _s3_client().get_object(Bucket=settings.object_storage_bucket, Key=storage_key)
-            return response["Body"].read(settings.media_max_file_bytes + 1)
-        path = _local_path(storage_key)
-        with path.open("rb") as handle:
-            return handle.read(settings.media_max_file_bytes + 1)
+            content = response["Body"].read(settings.media_max_file_bytes + 1)
+        else:
+            path = _local_path(storage_key)
+            with path.open("rb") as handle:
+                content = handle.read(settings.media_max_file_bytes + 1)
+        if len(content) > settings.media_max_file_bytes:
+            raise MediaStorageError("O ficheiro excede o limite de tamanho configurado.")
+        return content
     except MediaStorageError:
         raise
     except Exception as exc:

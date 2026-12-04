@@ -112,7 +112,6 @@ class UserAccount(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    password_hash: Mapped[str | None] = mapped_column(String(512), nullable=True)
     provider: Mapped[str] = mapped_column(String(30), nullable=False, default="local")
     avatar_url: Mapped[str] = mapped_column(Text, nullable=False, default="")
     onboarding: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")

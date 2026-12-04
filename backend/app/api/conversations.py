@@ -5,10 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import ConversationMessage, ConversationSession, UserAccount
 from app.api.auth import current_user
 from app.db.session import get_db
+from app.schemas import ConversationResponse
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
-@router.get("/{session_id}")
+
+@router.get("/{session_id}", response_model=ConversationResponse)
 async def read_conversation(session_id: str, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     try:
         result = await db.execute(select(ConversationSession).where(ConversationSession.external_session_id == session_id, ConversationSession.user_id == user.id))

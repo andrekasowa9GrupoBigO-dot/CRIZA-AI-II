@@ -1,7 +1,7 @@
 import './assistant.css';
 import { API_BASE_URL } from '../../config/env.js';
 import { renderVoiceCore } from '../../components/voice-core/VoiceCore.js';
-import { sendImageMessage } from '../../services/api/chatService.js';
+import { sendImageMessage, sendDocumentMessage } from '../../services/api/chatService.js';
 import { getVoiceProfiles } from '../../services/api/voiceProfileService.js';
 import { voiceStore, VoiceStates } from '../../stores/voice/voiceStore.js';
 import { authStore } from '../../stores/auth/authStore.js';
@@ -698,6 +698,7 @@ export default function renderAssistant(rootElement) {
             </div>
             <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-image-input />
             <input type="file" accept=".pdf,application/pdf" hidden data-pdf-input />
+            <input type="file" accept=".pdf,application/pdf,.txt,.md,text/plain,text/markdown" hidden data-document-input />
             <textarea name="message" rows="2" placeholder="Digite sua mensagem..." aria-label="Mensagem"></textarea>
             <div class="assistant-composer__toolbar">
               <div class="assistant-composer__tools">
@@ -706,6 +707,7 @@ export default function renderAssistant(rootElement) {
                   <div class="assistant-plus__menu" data-plus-menu hidden>
                     <button type="button" data-plus-action="image"><span>▧</span> Anexar Imagem / Exame</button>
                     <button type="button" data-plus-action="pdf"><span>▤</span> Carregar PDF Clínico</button>
+                    <button type="button" data-plus-action="document"><span>▧</span> Analisar Documento</button>
                     <button type="button" data-plus-action="organ"><span>◈</span> Importar Estrutura 3D</button>
                     <button type="button" data-plus-action="case"><span>✚</span> Colar Caso Clínico Estruturado</button>
                   </div>
@@ -1427,6 +1429,7 @@ export default function renderAssistant(rootElement) {
 
   const fileInput = rootElement.querySelector('[data-image-input]');
   const pdfInput = rootElement.querySelector('[data-pdf-input]');
+  const documentInput = rootElement.querySelector('[data-document-input]');
   const preview = rootElement.querySelector('[data-image-preview]');
   const previewThumb = rootElement.querySelector('[data-preview-thumb]');
   const previewName = rootElement.querySelector('[data-preview-name]');
@@ -1504,6 +1507,46 @@ export default function renderAssistant(rootElement) {
     }
   });
 
+  documentInput.addEventListener('change', async () => {
+    const file = documentInput.files?.[0];
+    documentInput.value = '';
+    if (!file) return;
+    const question = messageInput.value.trim();
+    messageInput.value = '';
+    resizeComposer();
+    appendUserNote(`A analisar o documento ${file.name}.`);
+    setTyping(true);
+    try {
+      const result = await sendDocumentMessage({
+        file,
+        message: question || 'Resume o documento, identifica os conceitos fundamentais e explica a relevância para o estudo da Medicina.',
+        conversationId: sessionId,
+        communicationStyle: 'didactic',
+      });
+      setTyping(false);
+      const metadata = result.metadata || {};
+      const response = String(result.response || '');
+      appendAssistantMessage(chatMessages, {
+        agentName: metadata.agent_name || 'CRIZA — Multimodal',
+        text: response,
+        disclaimer: metadata.disclaimer || metadata.limitations || '',
+        knowledgeSources: [],
+        uiActions: [],
+        feedback: null,
+      });
+      conversationStore.addMessage('user', `Documento: ${file.name}`);
+      conversationStore.addMessage('assistant', response);
+      scrollMessages();
+    } catch (error) {
+      setTyping(false);
+      const bubble = document.createElement('div');
+      bubble.className = 'chat-message assistant is-error';
+      bubble.textContent = error?.message || 'Não foi possível analisar o documento.';
+      chatMessages.append(bubble);
+      scrollMessages();
+    }
+  });
+
   const plusToggle = rootElement.querySelector('[data-plus-toggle]');
   const plusMenu = rootElement.querySelector('[data-plus-menu]');
   const setPlusOpen = (open) => {
@@ -1532,6 +1575,8 @@ export default function renderAssistant(rootElement) {
         fileInput.click();
       } else if (action === 'pdf') {
         pdfInput.click();
+      } else if (action === 'document') {
+        documentInput.click();
       } else if (action === 'organ') {
         const focus = consumeLabFocus();
         insertAtCursor(focus

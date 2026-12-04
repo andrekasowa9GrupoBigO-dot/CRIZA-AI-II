@@ -743,3 +743,8 @@ Os módulos GLB e o índice anatómico são recursos destinados ao visualizador 
 
 A presença dos ficheiros no repositório não significa que todos já estejam ligados à interface, que todas as estruturas sejam seleccionáveis ou que o desempenho tenha sido validado em navegadores e dispositivos móveis. A integração do visualizador, interacções, rótulos anatómicos e optimização de runtime deve ser documentada e validada no módulo correspondente.
 
+
+
+## C3 — Multimodalidade
+
+A implementação de upload privado, análise educativa de imagens/documentos e gestão de activos multimodais está documentada em [C3 — Multimodalidade e gestão privada de ficheiros](docs/architecture/C3_MULTIMODAL_IMPLEMENTATION.md).

@@ -60,6 +60,9 @@ $RECYCLE.BIN/
 *.temp
 .cache/
 
+# CRIZA private multimodal files
+backend/var/private-media/
+
 # CRIZA private voice profiles
 backend/storage/voices/*
 !backend/storage/voices/.gitkeep

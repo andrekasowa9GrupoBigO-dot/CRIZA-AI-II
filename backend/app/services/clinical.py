@@ -209,15 +209,15 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
     exam_rows = await db.execute(select(ClinicalExamOrder).where(ClinicalExamOrder.session_id == session.id))
     ordered = [e.exam_snapshot for e in exam_rows.scalars().all()]
     data = _content(version)
-    response_map = {item.stage_key: item.response or {} for item in response_rows.scalars().all()}
+    response_map = {key: value for key, value in responses.items() if key != "responses"}
     study_mode = session.mode == "study" or session.status == "completed"
     anamnesis_categories = [{
         "key": key, "label": value.get("label", ""),
-        "revealed": study_mode, "finding": value.get("finding") if study_mode else None,
+        "revealed": study_mode or key in response_map.get("revealed_anamnesis", {}).get("items", []), "finding": value.get("finding") if (study_mode or key in response_map.get("revealed_anamnesis", {}).get("items", [])) else None,
     } for key, value in data.get("anamnesis", {}).items() if key not in {"quickQuestions", "qaBank"}]
     physical_maneuvers = [{
         "key": key, "label": value.get("label", ""),
-        "revealed": study_mode, "finding": value.get("finding") if study_mode else None,
+        "revealed": study_mode or key in response_map.get("revealed_physical", {}).get("items", []), "finding": value.get("finding") if (study_mode or key in response_map.get("revealed_physical", {}).get("items", [])) else None,
     } for key, value in data.get("physicalExam", {}).get("maneuvers", {}).items()]
     ordered_ids = {item.get("id") for item in ordered}
     exams_catalog = [{
@@ -235,7 +235,7 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
         "status": "in_progress" if session.status == "active" else session.status,
         "presentation": data.get("presentation", {}),
         "anamnesisCategories": anamnesis_categories, "physicalManeuvers": physical_maneuvers,
-        "vitals": data.get("physicalExam", {}).get("vitals") if study_mode else None,
+        "vitals": data.get("physicalExam", {}).get("vitals") if (study_mode or response_map.get("vitals_requested", {}).get("requested")) else None,
         "examsCatalog": exams_catalog, "responses": responses, "orderedExams": ordered,
     }
     case_data["patientQuestions"] = response_map.get("patient_qa", {}).get("items", [])

@@ -48,6 +48,7 @@ def test_synthesis_rejects_whitespace_only_text():
 
 def test_audio_limits_and_mime_types_are_explicit():
     assert voice.MAX_AUDIO_BYTES == 20 * 1024 * 1024
+    assert voice.MAX_TTS_BYTES == 8000
     assert "audio/webm" in voice.SUPPORTED_AUDIO_TYPES
     assert "audio/wav" in voice.SUPPORTED_AUDIO_TYPES
     assert "application/octet-stream" not in voice.SUPPORTED_AUDIO_TYPES

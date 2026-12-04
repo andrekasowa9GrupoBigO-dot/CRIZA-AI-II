@@ -1,7 +1,6 @@
 """Authenticated private media upload, retrieval and multimodal analysis."""
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import PurePosixPath
 from urllib.parse import quote
 from uuid import UUID, uuid4
@@ -18,6 +17,7 @@ from app.db.session import AsyncSessionLocal, get_db
 from app.services.multimodal import MediaValidationError, validate_media
 from app.services.multimodal_analysis import analyse_asset
 from app.services.object_storage import MediaStorageError, delete_object, read_object, store_object
+from app.core.config import settings
 
 router = APIRouter(prefix="/media", tags=["Multimodal Media"])
 
@@ -95,12 +95,12 @@ async def upload_asset(
     db: AsyncSession = Depends(get_db),
     user: UserAccount = Depends(current_user),
 ):
-    content = await file.read(15 * 1024 * 1024 + 1)
+    content = await file.read(settings.media_max_file_bytes + 1)
     await file.close()
     try:
         metadata = validate_media(file.filename, content)
     except MediaValidationError as exc:
-        code = 413 if len(content) > 15 * 1024 * 1024 else 422
+        code = 413 if len(content) > settings.media_max_file_bytes else 422
         raise HTTPException(status_code=code, detail=str(exc)) from exc
 
     asset_id = uuid4()

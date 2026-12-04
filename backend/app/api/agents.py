@@ -42,7 +42,7 @@ async def list_agents():
 @router.post("/ask", response_model=AgentAskResponse)
 async def ask_agents(payload: AgentAskRequest, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)) -> AgentAskResponse:
     try:
-        knowledge = await retrieve_knowledge(db, payload.query, top_k=5)
+        knowledge = await retrieve_knowledge(db, payload.query, top_k=5, owner_user_id=user.id)
         agent_context = {**payload.context, "knowledge": knowledge}
         result = await criza_graph.ainvoke({"query": payload.query, "session_id": payload.session_id, "target_agent": payload.target_agent, "context": agent_context})
         agents_used = list(result.get("outputs", {}).keys())
@@ -132,7 +132,7 @@ async def legacy_chat_message(payload: ChatMessageRequest, user: UserAccount = D
         "agent_name": payload.agent_name,
     }
     try:
-        knowledge = await retrieve_knowledge(db, payload.message, top_k=5)
+        knowledge = await retrieve_knowledge(db, payload.message, top_k=5, owner_user_id=user.id)
         context["knowledge"] = knowledge
         result = await criza_graph.ainvoke({
             "query": payload.message,

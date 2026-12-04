@@ -4,6 +4,7 @@ from app.api.agents import router as agents_router, chat_router
 from app.api.conversations import router as conversations_router
 from app.api.knowledge import router as knowledge_router
 from app.api.auth import router as auth_router, profile_router
+from app.api.clinical import router as clinical_router
 from app.core.config import settings
 from app.schemas import HealthResponse
 
@@ -15,6 +16,7 @@ app.include_router(conversations_router, prefix="/api")
 app.include_router(knowledge_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(profile_router, prefix="/api")
+app.include_router(clinical_router, prefix="/api")
 
 
 @app.get("/api/health", tags=["System"], include_in_schema=False, response_model=HealthResponse)

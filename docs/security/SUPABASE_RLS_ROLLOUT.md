@@ -64,6 +64,10 @@ Before production use:
 
 Existing APFU tables `perfis` and `pedidos_senha` and their policies are outside this rollout. In particular, `get_meu_clube_id()` and `is_admin()` are used by APFU policies; do not revoke their execution or change their logic without a separate dependency review. Keep all SECURITY DEFINER functions on a fixed safe `search_path` with qualified object references.
 
+The Auth trigger function `handle_new_user()` has had direct EXECUTE revoked from `PUBLIC`, `anon` and `authenticated`; its trigger on `auth.users` remains installed and active.
+
+Remaining Supabase linter warnings are intentionally unresolved pending APFU dependency review: `get_meu_clube_id()`, `is_admin()` and `gerar_proxima_licenca(date)` remain callable by client roles. Leaked-password protection is still disabled, and the `vector` extension remains in `public`. These are tracked hardening items, not evidence that CRIZA's RLS policies failed.
+
 ## 7. Completion criteria
 
 Security is complete only after the live migration, frontend/backend configuration and regression gates above pass. A successful GitHub commit is not evidence that the live database or deployed application is already migrated.

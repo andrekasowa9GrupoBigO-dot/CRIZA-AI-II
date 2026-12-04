@@ -5,6 +5,7 @@ from app.api.conversations import router as conversations_router
 from app.api.knowledge import router as knowledge_router
 from app.api.auth import router as auth_router, profile_router
 from app.core.config import settings
+from app.schemas import HealthResponse
 
 app = FastAPI(title=settings.app_name, version="0.2.0", description="API do ecossistema multiagente CRIZA AI.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
@@ -15,10 +16,12 @@ app.include_router(knowledge_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(profile_router, prefix="/api")
 
-@app.get("/api/health", tags=["System"], include_in_schema=False)
-@app.get("/health", tags=["System"])
+
+@app.get("/api/health", tags=["System"], include_in_schema=False, response_model=HealthResponse)
+@app.get("/health", tags=["System"], response_model=HealthResponse)
 async def health():
     return {"status": "ok", "service": "criza-api", "environment": settings.environment}
+
 
 @app.get("/", include_in_schema=False)
 async def root():

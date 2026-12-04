@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import current_user
 from app.clinical_api_schemas import (
-    ClinicalBookmarkResponse, ClinicalCatalogResponse, ClinicalCaseDetailResponse,
+    ClinicalBookmarkResponse, ClinicalCatalogResponse,
     ClinicalExamRequest, ClinicalSessionCreateRequest, ClinicalSessionEnvelope,
     ClinicalSessionsEnvelope, ClinicalStageRequest,
 )
@@ -35,7 +35,7 @@ async def list_clinical_cases(
     })
 
 
-@router.get("/cases/{case_id}", response_model=ClinicalCaseDetailResponse)
+@router.get("/cases/{case_id}", response_model=dict)
 async def get_clinical_case(
     case_id: str, user: UserAccount = Depends(current_user),
     db: AsyncSession = Depends(get_db),

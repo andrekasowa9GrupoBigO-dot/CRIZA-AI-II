@@ -59,3 +59,27 @@ O Express permanece intacto e continua a ser o servidor legado activo. Não remo
 - Migrar ou desactivar de forma controlada os restantes pontos de arranque Express. O Express ainda não foi removido.
 
 **Estado:** implementação parcial de D2; não pronta para merge na `main`.
+
+
+## Actualização D2 — implementação e CI
+
+### Implementado na branch
+- Biblioteca RAG e módulo de formação protegidos por Bearer e com ownership por utilizador.
+- Endpoints FastAPI de formação e feedback dos agentes.
+- WebSocket de chat FastAPI com autenticação no primeiro frame JSON; o token não é enviado na query string.
+- Roteiros 3D migrados para `/api/media/tours`, com persistência PostgreSQL e consulta limitada ao proprietário. O serviço gera roteiros interactivos, não vídeos renderizados.
+- FastAPI serve a build Vite em produção quando `frontend/dist` existe.
+- Scripts principais alterados: `npm run dev` inicia Vite e `npm start` inicia FastAPI. Os comandos Express foram mantidos apenas como fallback explícito durante a validação.
+- Migrações 0007–0009 e testes específicos de contratos, segurança, WebSocket e roteiros 3D.
+
+### Evidência de CI
+- No commit `90bb060d26276608e7f30808ee948b8bef50d6af`, os jobs Frontend e Backend do Architecture CI concluíram com sucesso.
+- A suite backend nessa linha já inclui a migração do WebSocket e dos roteiros 3D; foi registada também uma suite unitária específica para a normalização dos roteiros no commit seguinte, ainda a aguardar CI.
+- O CI não executa testes contra uma instância PostgreSQL/pgvector real nem utiliza credenciais Gemini de produção.
+
+### Pendências antes de encerrar D2
+- Confirmar o CI do commit mais recente.
+- Validar migrações e isolamento multiutilizador numa instância PostgreSQL real.
+- Confirmar os últimos consumidores legacy de conversas/progresso e WebSocket multiagente.
+- Só depois remover `server.js`, `server/` e dependências Express, preservando todos os contratos ainda consumidos.
+- Não fazer merge deste PR draft sem aprovação expressa.

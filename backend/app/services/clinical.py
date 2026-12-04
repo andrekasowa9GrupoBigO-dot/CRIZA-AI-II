@@ -20,7 +20,7 @@ def _session_view(session: ClinicalSession) -> dict:
         "id": str(session.id),
         "caseVersionId": str(session.case_version_id),
         "mode": session.mode,
-        "status": session.status,
+        "status": "in_progress" if session.status == "active" else session.status,
         "currentStage": session.current_stage,
         "unlockedStage": session.unlocked_stage,
         "timerTotalSeconds": session.timer_total_seconds,
@@ -73,7 +73,7 @@ async def list_cases(db: AsyncSession, user: UserAccount, filters: dict) -> dict
         is_bookmarked = case.id in bookmarked_ids
         estimated = int(data.get("estimatedMinutes") or 20)
         summary = str(data.get("summary") or "")
-        card_status = "in_progress" if active else ("completed" if completed else "new")
+        card_status = "in_progress" if active else ("completed" if completed else "not_started")
         if specialty and specialty != "Todas" and case.specialty != specialty:
             continue
         if difficulty and difficulty != "Todos" and case.difficulty != difficulty:
@@ -93,7 +93,8 @@ async def list_cases(db: AsyncSession, user: UserAccount, filters: dict) -> dict
         cards.append({
             "id": case.legacy_case_id, "code": case.code, "title": case.title,
             "specialty": case.specialty, "difficulty": case.difficulty,
-            "estimatedMinutes": estimated, "summary": summary,
+            "estimatedMinutes": estimated, "challengeMinutes": int(data.get("challengeMinutes") or estimated),
+            "summary": summary, "weights": version.weights or {},
             "bookmarked": is_bookmarked, "status": card_status,
             "activeSessionId": str(active.id) if active else None,
             "activeStage": active.current_stage if active else None,
@@ -207,8 +208,9 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
     data = _content(version)
     # Study mode is intentionally transparent; simulation/challenge only expose the case presentation here.
     case_data = {
-        "id": case.legacy_case_id, "code": case.code, "title": case.title,
+        "id": case.legacy_case_id, "caseId": case.legacy_case_id, "code": case.code, "title": case.title,
         "specialty": case.specialty, "difficulty": case.difficulty,
+        "status": "in_progress" if session.status == "active" else session.status,
         "presentation": data.get("presentation", {}),
         "responses": responses, "orderedExams": ordered,
     }

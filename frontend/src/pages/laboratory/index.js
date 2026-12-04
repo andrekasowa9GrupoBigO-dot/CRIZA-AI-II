@@ -465,7 +465,13 @@ function _material(sub, name) {
   } else if (sub === 'nervous') {
     key = /(cortex|cerebr|cerebell|brain|lobe|encephal)/.test(n) ? 'cortex' : 'nerve';
     color = key === 'cortex' ? 0xd8b4a0 : 0xeab308;
-  } else if (sub === 'visceral') {
+  } else if (sub === 'digestive') { key = 'digestive'; color = 0xe9a36b; }
+  else if (sub === 'respiratory') { key = 'respiratory'; color = 0xf28b9b; }
+  else if (sub === 'urinary') { key = 'urinary'; color = 0xc084fc; }
+  else if (sub === 'reproductive') { key = 'reproductive'; color = 0xec8ac4; }
+  else if (sub === 'endocrine') { key = 'endocrine'; color = 0xfbbf24; }
+  else if (sub === 'sensory') { key = 'sensory'; color = 0x67c7d4; }
+  else if (sub === 'visceral') {
     if (/(liver|hepat)/.test(n)) { key = 'liver'; color = 0x7f1d1d; }
     else if (/(kidney|renal|adrenal)/.test(n)) { key = 'kidney'; color = 0x8b3a3a; }
     else if (/(lung|bronch|trachea)/.test(n)) { key = 'lung'; color = 0xd9777f; }
@@ -713,7 +719,7 @@ export default function render(root) {
 
     const assembly = _el('div', { class: 'lab-assembly' });
     const assemblyHead = _el('div', { class: 'lab-assembly__head' }, `
-      <span class="lab-assembly__count" data-assembly-count>1 / 9</span>
+      <span class="lab-assembly__count" data-assembly-count>1 / 15</span>
       <span class="lab-assembly__label" data-assembly-label>sistema visível</span>`);
     const assemblyBar = _el('div', { class: 'lab-assembly__bar' }, '<span data-assembly-fill style="width:11.1%"></span>');
     const assemblyActions = _el('div', { class: 'lab-assembly__actions' });
@@ -763,7 +769,7 @@ export default function render(root) {
         </div>
         <span class="lab-inspector-badge" data-insp-badge>● Inativo</span>
       </div>
-      <p class="lab-inspector-desc" data-insp-description>Selecione uma estrutura no modelo 3D, numa das 9 coleções ou use a pesquisa para começar.</p>
+      <p class="lab-inspector-desc" data-insp-description>Selecione uma estrutura no modelo 3D, numa das coleções ou use a pesquisa para começar.</p>
       <div class="lab-inspector-section">
         <h3>Controlos Rápidos</h3>
         <label class="lab-switch"><span>Mostrar Nomes Anatómicos</span><input type="checkbox" data-toggle-labels checked /></label>
@@ -1638,7 +1644,7 @@ export default function render(root) {
       return true;
     }
 
-    /* ── Outliner das 9 coleções Z-Anatomy ────────────────────────────── */
+    /* ── Outliner por sistema anatómico ────────────────────────────── */
     function renderOutliner() {
       systemsBox.innerHTML = '';
       const ids = [...SYSTEMS.map((system) => system.id), 'uncategorized'];

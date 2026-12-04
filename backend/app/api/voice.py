@@ -83,7 +83,7 @@ async def synthesize(
     _user: UserAccount = Depends(current_user),
 ):
     try:
-        audio = await synthesize_speech(payload.text, payload.voice)
+        audio = await synthesize_speech(payload.text, payload.voice, payload.language)
         return Response(content=audio, media_type="audio/wav", headers={
             "Cache-Control": "no-store",
             "X-Voice-Provider": "gemini",

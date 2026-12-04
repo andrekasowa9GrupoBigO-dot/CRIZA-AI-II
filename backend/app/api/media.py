@@ -60,6 +60,9 @@ async def _owned_asset(db: AsyncSession, asset_id: UUID, user: UserAccount) -> M
 async def _process_asset(asset_id: UUID, owner_id: UUID, prompt: str) -> None:
     """Best-effort in-process background task; status is persisted for polling."""
     async with AsyncSessionLocal() as db:
+        db.sync_session.info["criza_rls_enabled"] = True
+        db.sync_session.info["criza_db_role"] = "authenticated"
+        db.sync_session.info["supabase_user_id"] = str(owner_id)
         result = await db.execute(
             select(MediaAsset).where(
                 MediaAsset.id == asset_id,

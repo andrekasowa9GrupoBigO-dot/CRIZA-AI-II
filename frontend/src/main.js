@@ -3,13 +3,24 @@ import { themeStore } from './stores/theme/themeStore.js';
 import { appStore } from './stores/application/appStore.js';
 import { createRouter } from './router/router.js';
 import { hydrateProfileFromBackend } from './services/api/authService.js';
+import { initializeSupabaseAuth } from './services/api/supabaseAuthService.js';
 
-const app = document.querySelector('#app');
+async function bootstrap() {
+  const app = document.querySelector('#app');
+  themeStore.initialize();
 
-themeStore.initialize();
-hydrateProfileFromBackend();
+  try {
+    await initializeSupabaseAuth();
+  } catch (error) {
+    console.error('[CRIZA Auth] Supabase Auth não inicializado:', error);
+  }
 
-const router = createRouter(app);
-router.start();
+  hydrateProfileFromBackend();
+  const router = createRouter(app);
+  router.start();
+  window.criza = Object.freeze({ themeStore, appStore, router });
+}
 
-window.criza = Object.freeze({ themeStore, appStore, router });
+bootstrap().catch((error) => {
+  console.error('[CRIZA] Falha ao iniciar a aplicação:', error);
+});

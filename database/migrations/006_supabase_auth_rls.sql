@@ -116,6 +116,84 @@ FROM auth.users AS au
 WHERE lower(trim(u.email)) = lower(trim(au.email))
   AND u.auth_user_id IS NULL;
 
+-- Bring the live schema in line with the current FastAPI conversation/media models.
+CREATE TABLE IF NOT EXISTS public.conversation_sessions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    external_session_id varchar(255) NOT NULL,
+    user_id uuid REFERENCES public.user_accounts(id) ON DELETE CASCADE,
+    title text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT uq_conversation_sessions_user_external UNIQUE (user_id, external_session_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.conversation_messages (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id uuid NOT NULL REFERENCES public.conversation_sessions(id) ON DELETE CASCADE,
+    role varchar(20) NOT NULL CHECK (role IN ('user', 'assistant', 'system', 'agent')),
+    agent_name varchar(100),
+    content text NOT NULL,
+    metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_conversation_messages_session_created
+    ON public.conversation_messages(session_id, created_at);
+
+ALTER TABLE public.knowledge_chunks
+    ADD COLUMN IF NOT EXISTS agent_name varchar(100) NOT NULL DEFAULT 'global';
+ALTER TABLE public.knowledge_chunks
+    ADD COLUMN IF NOT EXISTS metadata jsonb NOT NULL DEFAULT '{}'::jsonb;
+CREATE INDEX IF NOT EXISTS idx_knowledge_chunks_agent
+    ON public.knowledge_chunks(agent_name);
+
+CREATE TABLE IF NOT EXISTS public.media_assets (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_user_id uuid NOT NULL REFERENCES public.user_accounts(id) ON DELETE CASCADE,
+    asset_kind varchar(20) NOT NULL CHECK (asset_kind IN ('image', 'document')),
+    original_filename text NOT NULL,
+    mime_type varchar(100) NOT NULL,
+    size_bytes bigint NOT NULL CHECK (size_bytes > 0),
+    sha256 varchar(64) NOT NULL,
+    storage_key text NOT NULL,
+    storage_backend varchar(20) NOT NULL,
+    status varchar(20) NOT NULL DEFAULT 'uploaded'
+        CHECK (status IN ('uploaded', 'queued', 'processing', 'completed', 'failed')),
+    analysis jsonb,
+    failure_reason text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_media_assets_owner_created
+    ON public.media_assets(owner_user_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_media_assets_owner_status
+    ON public.media_assets(owner_user_id, status);
+
+ALTER TABLE public.conversation_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.conversation_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.media_assets ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS criza_conversation_sessions_owner ON public.conversation_sessions;
+CREATE POLICY criza_conversation_sessions_owner ON public.conversation_sessions
+    FOR ALL TO authenticated
+    USING (user_id = (SELECT auth.uid()))
+    WITH CHECK (user_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS criza_conversation_messages_owner ON public.conversation_messages;
+CREATE POLICY criza_conversation_messages_owner ON public.conversation_messages
+    FOR ALL TO authenticated
+    USING (session_id IN (SELECT id FROM public.conversation_sessions WHERE user_id = (SELECT auth.uid())))
+    WITH CHECK (session_id IN (SELECT id FROM public.conversation_sessions WHERE user_id = (SELECT auth.uid())));
+
+DROP POLICY IF EXISTS criza_media_assets_owner ON public.media_assets;
+CREATE POLICY criza_media_assets_owner ON public.media_assets
+    FOR ALL TO authenticated
+    USING (owner_user_id = (SELECT auth.uid()))
+    WITH CHECK (owner_user_id = (SELECT auth.uid()));
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    public.conversation_sessions, public.conversation_messages, public.media_assets
+TO authenticated;
+
 ALTER TABLE public.user_accounts ENABLE ROW LEVEL SECURITY;
 
 -- Remove the two legacy policies whose id comparison did not match user_profiles.user_id.

@@ -5,7 +5,7 @@ from typing import Any
 
 from google.genai import types
 from pypdf import PdfReader
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -92,7 +92,7 @@ async def embed_text(text: str, *, task_type: str) -> list[float]:
 
 async def ingest_document(
     db: AsyncSession, *, filename: str, content: bytes, category: str = "Clínica",
-    title: str | None = None,
+    title: str | None = None, owner_user_id=None,
 ) -> dict[str, Any]:
     if len(content) > settings.knowledge_max_file_bytes:
         raise KnowledgeServiceError("O ficheiro excede o limite de 15 MB.")
@@ -103,6 +103,7 @@ async def ingest_document(
 
     document = KnowledgeDocument(
         title=(title or filename.rsplit(".", 1)[0]).strip() or filename,
+        owner_user_id=owner_user_id,
         category=category,
         filename=filename,
         mime_type="application/pdf" if filename.lower().endswith(".pdf") else "text/plain",
@@ -140,7 +141,7 @@ async def ingest_document(
 
 
 async def retrieve_knowledge(
-    db: AsyncSession, query: str, *, top_k: int = 5
+    db: AsyncSession, query: str, *, top_k: int = 5, owner_user_id=None
 ) -> list[dict[str, Any]]:
     vector = await embed_text(query, task_type="RETRIEVAL_QUERY")
     distance = KnowledgeChunk.embedding.cosine_distance(vector)
@@ -154,7 +155,11 @@ async def retrieve_knowledge(
             distance.label("distance"),
         )
         .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
-        .where(KnowledgeChunk.embedding.is_not(None))
+        .where(
+            KnowledgeChunk.embedding.is_not(None),
+            or_(KnowledgeDocument.owner_user_id.is_(None), KnowledgeDocument.owner_user_id == owner_user_id)
+            if owner_user_id is not None else True,
+        )
         .order_by(distance)
         .limit(max(1, min(top_k, 10)))
     )

@@ -399,7 +399,7 @@ Os comandos seguintes são executados na raiz do repositório.
 |---|---|
 | `npm run dev:frontend` | Inicia o servidor de desenvolvimento Vite. |
 | `npm run dev:backend` | Inicia a API FastAPI em `127.0.0.1:8000`. |
-
+| `npm start` | Inicia o backend FastAPI para produção. |
 | `npm run build` | Compila o frontend para distribuição. |
 | `npm run backend:test` | Executa os testes Python com pytest. |
 | `npm run lint` | Verifica a sintaxe do backend e compila o frontend. |

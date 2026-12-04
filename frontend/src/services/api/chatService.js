@@ -29,7 +29,7 @@ export function sendChatMessage(message, conversationId = 'default', historyOver
   });
 }
 
-export async function sendImageMessage({ file, message, conversationId = 'criza-assistant', communicationStyle = 'didactic', signal = null }) {
+async function sendMediaFileMessage({ file, message, conversationId = 'criza-assistant', communicationStyle = 'didactic', signal = null, kind = 'image' }) {
   const token = authStore.getState().accessToken;
   if (!token) throw new Error('Inicie sessão para analisar ficheiros.');
 
@@ -51,7 +51,7 @@ export async function sendImageMessage({ file, message, conversationId = 'criza-
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      prompt: `Analisa esta imagem para fins de estudo médico. Estilo de comunicação: ${communicationStyle}. Pergunta do estudante: ${String(message || '').trim() || 'Descreve as estruturas observáveis e os conceitos relevantes.'}`,
+      prompt: `${kind === 'document' ? 'Analisa este documento para fins de estudo médico.' : 'Analisa esta imagem para fins de estudo médico.'} Estilo de comunicação: ${communicationStyle}. Pergunta do estudante: ${String(message || '').trim() || 'Apresenta uma síntese rigorosa e os conceitos relevantes.'}`,
     }),
     signal,
   });
@@ -102,4 +102,13 @@ export async function sendImageMessage({ file, message, conversationId = 'criza-
     });
   }
   throw new Error('A análise demorou mais do que o esperado. Consulte o ficheiro na sua biblioteca multimodal.');
+}
+
+
+export function sendImageMessage(options = {}) {
+  return sendMediaFileMessage({ ...options, kind: 'image' });
+}
+
+export function sendDocumentMessage(options = {}) {
+  return sendMediaFileMessage({ ...options, kind: 'document' });
 }

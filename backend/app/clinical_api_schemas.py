@@ -43,8 +43,10 @@ class ClinicalSessionCreateRequest(BaseModel):
 
 class ClinicalStageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    stage: int = Field(ge=0, le=8)
+    nextStage: int | None = Field(default=None, ge=1, le=8)
     responses: dict = Field(default_factory=dict)
+    timerRemainingSeconds: int | None = Field(default=None, ge=0, le=86400)
+    timerPaused: bool | None = None
 
 
 class ClinicalExamRequest(BaseModel):

@@ -273,7 +273,9 @@ class VoiceEngine {
   async startFallbackRecording() {
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
-      const preferredMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((type) => MediaRecorder.isTypeSupported(type));
+      const preferredMime = typeof MediaRecorder.isTypeSupported === 'function'
+        ? ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((type) => MediaRecorder.isTypeSupported(type))
+        : '';
       this.fallbackChunks = [];
       this.fallbackRecorder = new MediaRecorder(this.stream, preferredMime ? { mimeType: preferredMime } : undefined);
       this.fallbackRecorder.addEventListener('dataavailable', (event) => { if (event.data?.size) this.fallbackChunks.push(event.data); });

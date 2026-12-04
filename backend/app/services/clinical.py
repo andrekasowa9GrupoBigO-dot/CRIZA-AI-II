@@ -303,3 +303,163 @@ async def toggle_bookmark(db: AsyncSession, user: UserAccount, case_id: str) -> 
         bookmarked = True
     await db.commit()
     return {"bookmarked": bookmarked, "case_id": case.legacy_case_id}
+
+
+# C1.3 — deterministic assessment and persisted clinical feedback.
+def _normalise_text(value: str) -> str:
+    import re, unicodedata
+    text = unicodedata.normalize("NFKD", str(value or "").casefold())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
+def _coverage(text: str, terms: list[str]) -> float:
+    haystack = f" {_normalise_text(text)} "
+    valid = [_normalise_text(term) for term in terms if _normalise_text(term)]
+    return sum(1 for term in valid if f" {term} " in haystack) / len(valid) if valid else 0.0
+
+
+def evaluate_session_objective(content: dict, responses: dict, ordered_exams: list[dict], revealed_anamnesis: list[str], revealed_physical: list[str], vitals_requested: bool, mode: str) -> dict:
+    """Deterministic scoring; model-generated narrative cannot change this score."""
+    import math
+    clamp = lambda value: max(0, min(100, round(value)))
+    anamnesis = {k: v for k, v in (content.get("anamnesis") or {}).items() if k not in {"quickQuestions", "qaBank"}}
+    essential_history = [k for k, v in anamnesis.items() if v.get("pertinence") == "essential"]
+    history_seen = set(anamnesis) if mode == "study" else set(revealed_anamnesis)
+    history_score = clamp((len(history_seen & set(essential_history)) / max(1, len(essential_history))) * 75 + (len(history_seen & set(anamnesis)) / max(1, len(anamnesis))) * 15)
+    maneuvers = (content.get("physicalExam") or {}).get("maneuvers") or {}
+    essential_maneuvers = [k for k, v in maneuvers.items() if v.get("pertinence") == "essential"]
+    physical_seen = set(maneuvers) if mode == "study" else set(revealed_physical)
+    physical_score = clamp((35 if mode == "study" or vitals_requested else 0) + (len(physical_seen & set(essential_maneuvers)) / max(1, len(essential_maneuvers))) * 50 + (len(physical_seen & set(maneuvers)) / max(1, len(maneuvers))) * 15)
+    exams = content.get("exams") or []
+    ordered_ids = {item.get("id") for item in ordered_exams}
+    essential = [e for e in exams if e.get("appropriateness") == "essential"]
+    useful = [e for e in exams if e.get("appropriateness") == "useful"]
+    unnecessary = [e for e in exams if e.get("appropriateness") == "unnecessary" and e.get("id") in ordered_ids]
+    hit_essential = [e for e in essential if e.get("id") in ordered_ids]
+    missed = [e for e in essential if e.get("id") not in ordered_ids]
+    hit_useful = [e for e in useful if e.get("id") in ordered_ids]
+    exam_score = clamp((len(hit_essential) / max(1, len(essential))) * 82 + (min(1, len(hit_useful) / max(1, math.ceil(len(useful) * .5))) * 18 if useful else 18) - min(45, len(unnecessary) * 12))
+    hyp = responses.get("hypotheses") or {}
+    diagnosis = responses.get("diagnosis") or {}
+    aliases = (content.get("diagnosis") or {}).get("aliases") or []
+    hyp_text = " ".join([str(hyp.get("primary") or ""), " ".join(hyp.get("selectedOptions") or []), str(hyp.get("justification") or ""), str(hyp.get("differentials") or "")])
+    expected_diffs = (content.get("hypotheses") or {}).get("expectedDifferentials") or []
+    reasoning_text = " ".join([hyp_text, str(diagnosis.get("justification") or ""), str(responses.get("anamnesisNotes") or ""), str(responses.get("examInterpretationNotes") or "")])
+    reasoning_score = clamp((35 if _coverage(hyp_text, aliases) > 0 else (15 if hyp.get("primary") else 0)) + _coverage(hyp.get("differentials") or hyp_text, expected_diffs) * 30 + min(35, len(reasoning_text.strip()) // 7))
+    final_diagnosis = str(diagnosis.get("finalDiagnosis") or "")
+    diagnosis_hit = _coverage(final_diagnosis, aliases) > 0
+    justification_ok = len(str(diagnosis.get("justification") or "").strip()) >= 25
+    diagnosis_score = clamp((78 if diagnosis_hit else (22 if final_diagnosis.strip() else 0)) + (22 if diagnosis_hit and justification_ok else (12 if justification_ok else 0)))
+    treatment = responses.get("treatment") or {}
+    treatment_fields = [treatment.get(k) for k in ("condutaInicial", "farmacologico", "naoFarmacologico", "monitorizacao", "encaminhamento", "acompanhamento")]
+    filled = sum(1 for item in treatment_fields if len(str(item or "").strip()) >= 8)
+    keywords = (content.get("treatment") or {}).get("keywords") or []
+    treatment_score = clamp((filled / 6) * 40 + min(1, _coverage(" ".join(str(x or "") for x in treatment_fields), keywords) * 1.8) * 60)
+    defaults = dict(zip(("anamnesis", "physicalExam", "examSelection", "clinicalReasoning", "diagnosis", "treatmentPlan"), (15, 15, 15, 25, 20, 10)))
+    raw_weights = content.get("weights") or {}
+    weights = {key: float(raw_weights.get(key, value)) for key, value in defaults.items()}
+    if any(not math.isfinite(value) or value < 0 for value in weights.values()) or sum(weights.values()) <= 0:
+        weights = defaults
+    pillars = dict(zip(defaults, (history_score, physical_score, exam_score, reasoning_score, diagnosis_score, treatment_score)))
+    overall = clamp(sum(pillars[key] * weights[key] for key in defaults) / sum(weights.values()))
+    tier = "Excelência Clínica" if overall >= 85 else "Competente" if overall >= 70 else "Em Evolução" if overall >= 50 else "Necessita Revisão"
+    return {
+        "overallScore": overall, "performanceTier": tier, "weights": weights, "pillarScores": pillars,
+        "correctDecisions": (["Anamnese dirigida adequada."] if history_score >= 75 else []) + (["Exame físico e sinais vitais adequadamente explorados."] if physical_score >= 75 else []) + (["Diagnóstico final alinhado com os critérios do caso."] if diagnosis_hit else []),
+        "incorrectDecisions": (["Anamnese incompleta: investigue as categorias clínicas prioritárias."] if history_score < 75 else []) + (["Exame físico incompleto ou sinais vitais não solicitados."] if physical_score < 75 else []) + ([f"Diagnóstico submetido não corresponde aos critérios de referência ({(content.get('diagnosis') or {}).get('referenceDiagnosis') or 'diagnóstico de referência'})."] if not diagnosis_hit else []),
+        "missedEssentialExams": [{"id": e.get("id"), "name": e.get("name"), "purpose": e.get("purpose")} for e in missed],
+        "unnecessaryExams": [{"id": e.get("id"), "name": e.get("name"), "cost": e.get("cost")} for e in unnecessary],
+        "totalExamCost": sum(float(item.get("cost") or 0) for item in ordered_exams),
+    }
+
+
+async def investigate_session(db: AsyncSession, user: UserAccount, session_id: UUID, payload: dict) -> dict:
+    session = await _owned_session(db, user, session_id)
+    if session.status != "active":
+        raise HTTPException(status_code=409, detail="A sessão não está activa.")
+    content = _content(await db.get(ClinicalCaseVersion, session.case_version_id))
+    kind = payload.get("type")
+    if kind == "anamnesis":
+        value = str(payload.get("category") or "")
+        if value not in (content.get("anamnesis") or {}) or value in {"quickQuestions", "qaBank"}:
+            raise HTTPException(status_code=404, detail="Categoria de anamnese não encontrada.")
+        record_key = "revealed_anamnesis"
+    elif kind == "physical":
+        value = str(payload.get("maneuver") or "")
+        if value not in ((content.get("physicalExam") or {}).get("maneuvers") or {}):
+            raise HTTPException(status_code=404, detail="Manobra de exame físico não encontrada.")
+        record_key = "revealed_physical"
+    elif kind == "vitals":
+        value, record_key = True, "vitals_requested"
+    elif kind == "question":
+        question = str(payload.get("question") or "").strip()
+        if not question or len(question) > 1000:
+            raise HTTPException(status_code=422, detail="A pergunta deve conter entre 1 e 1000 caracteres.")
+        qa = (content.get("anamnesis") or {}).get("qaBank") or []
+        normal = _normalise_text(question)
+        answer = next((item.get("answer") for item in qa if any(_normalise_text(word) in normal for word in item.get("keywords", []))), "O paciente não acrescenta informação específica para esta pergunta.")
+        value, record_key = {"question": question, "answer": answer}, "patient_qa"
+    else:
+        raise HTTPException(status_code=422, detail="Tipo de investigação inválido.")
+    result = await db.execute(select(ClinicalResponse).where(ClinicalResponse.session_id == session.id, ClinicalResponse.stage_key == record_key))
+    record = result.scalar_one_or_none()
+    if record_key in {"revealed_anamnesis", "revealed_physical"}:
+        items = list((record.response or {}).get("items", [])) if record else []
+        if value not in items: items.append(value)
+        data = {"items": items}
+    elif record_key == "patient_qa":
+        items = list((record.response or {}).get("items", [])) if record else []
+        items.append(value)
+        data = {"items": items[-50:]}
+    else: data = {"requested": True}
+    if record: record.response = data
+    else: db.add(ClinicalResponse(session_id=session.id, stage_key=record_key, response=data))
+    await db.commit()
+    return await session_details(db, user, session.id)
+
+
+async def finalize_session(db: AsyncSession, user: UserAccount, session_id: UUID, payload) -> dict:
+    session = await _owned_session(db, user, session_id)
+    if session.status == "completed": return await session_details(db, user, session.id)
+    if session.status != "active": raise HTTPException(status_code=409, detail="A sessão não pode ser finalizada.")
+    if payload.responses:
+        result = await db.execute(select(ClinicalResponse).where(ClinicalResponse.session_id == session.id, ClinicalResponse.stage_key == "responses"))
+        record = result.scalar_one_or_none()
+        if record: record.response = {**(record.response or {}), **payload.responses}
+        else: db.add(ClinicalResponse(session_id=session.id, stage_key="responses", response=payload.responses))
+    if payload.timerRemainingSeconds is not None and session.mode == "challenge":
+        session.timer_remaining_seconds = payload.timerRemainingSeconds
+        session.timer_paused = True
+    await db.flush()
+    version = await db.get(ClinicalCaseVersion, session.case_version_id)
+    response_rows = await db.execute(select(ClinicalResponse).where(ClinicalResponse.session_id == session.id))
+    response_map = {item.stage_key: item.response or {} for item in response_rows.scalars().all()}
+    responses = response_map.get("responses", {})
+    exam_rows = await db.execute(select(ClinicalExamOrder).where(ClinicalExamOrder.session_id == session.id))
+    ordered = [item.exam_snapshot for item in exam_rows.scalars().all()]
+    result = evaluate_session_objective(_content(version), responses, ordered, response_map.get("revealed_anamnesis", {}).get("items", []), response_map.get("revealed_physical", {}).get("items", []), bool(response_map.get("vitals_requested", {}).get("requested")), session.mode)
+    session.status, session.current_stage, session.unlocked_stage = "completed", 8, 8
+    session.completed_at = datetime.now(timezone.utc)
+    assessment = ClinicalAssessment(session_id=session.id, owner_user_id=user.id, score=result["overallScore"], pillar_scores=result["pillarScores"], evidence=result)
+    db.add(assessment)
+    await db.flush()
+    db.add(ClinicalFeedback(assessment_id=assessment.id, narrative=f"### Síntese pedagógica — {result['performanceTier']}\n\n**Pontos fortes:** {' '.join(result['correctDecisions']) or 'Percurso concluído.'}\n\n**A consolidar:** {' '.join(result['incorrectDecisions']) or 'Mantenha a consistência do raciocínio clínico.'}", recommendations=["Rever os pilares com pontuação inferior a 70%.", "Consultar as referências científicas associadas ao caso."]))
+    await db.commit()
+    return await session_details(db, user, session.id)
+
+
+async def performance_overview(db: AsyncSession, user: UserAccount) -> dict:
+    rows = await db.execute(select(ClinicalAssessment, ClinicalSession, ClinicalCase).join(ClinicalSession, ClinicalSession.id == ClinicalAssessment.session_id).join(ClinicalCaseVersion, ClinicalCaseVersion.id == ClinicalSession.case_version_id).join(ClinicalCase, ClinicalCase.id == ClinicalCaseVersion.case_id).where(ClinicalAssessment.owner_user_id == user.id).order_by(ClinicalAssessment.created_at.desc()))
+    records = rows.all()
+    keys = ("anamnesis", "physicalExam", "examSelection", "clinicalReasoning", "diagnosis", "treatmentPlan")
+    averages = {key: round(sum(int((a.pillar_scores or {}).get(key, 0)) for a, *_ in records) / len(records)) if records else 0 for key in keys}
+    by_specialty, recent = {}, []
+    for assessment, session, case in records:
+        entry = by_specialty.setdefault(case.specialty, {"specialty": case.specialty, "completedCount": 0, "totalScore": 0, "bestScore": 0})
+        entry["completedCount"] += 1
+        entry["totalScore"] += assessment.score
+        entry["bestScore"] = max(entry["bestScore"], assessment.score)
+        recent.append({"sessionId": str(session.id), "caseId": case.legacy_case_id, "caseCode": case.code, "title": case.title, "specialty": case.specialty, "mode": session.mode, "overallScore": assessment.score, "performanceTier": (assessment.evidence or {}).get("performanceTier"), "completedAt": session.completed_at.isoformat() if session.completed_at else None})
+    for entry in by_specialty.values(): entry["averageScore"] = round(entry.pop("totalScore") / entry["completedCount"])
+    return {"summary": {"total": len(records), "averageScore": round(sum(a.score for a, *_ in records) / len(records)) if records else 0}, "totalEvaluations": len(records), "pillarAverages": averages, "specialtyStats": list(by_specialty.values()), "recentEvaluations": recent[:8]}

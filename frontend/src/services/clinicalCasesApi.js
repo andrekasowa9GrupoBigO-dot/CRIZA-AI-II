@@ -1,23 +1,7 @@
 import { API_BASE_URL } from '../config/env.js';
-import { getCurrentUser } from './api/authService.js';
+import { authStore } from '../stores/auth/authStore.js';
 
-const DEVICE_USER_KEY = 'criza_clinical_user_id';
 const ACTIVE_SESSION_KEY = 'criza_active_clinical_session';
-
-export function resolveClinicalUserId() {
-  const user = getCurrentUser();
-  if (user?.id && user.id !== 'demo') return String(user.id);
-  try {
-    let existing = localStorage.getItem(DEVICE_USER_KEY);
-    if (!existing) {
-      existing = `student-${Math.random().toString(36).slice(2, 10)}`;
-      localStorage.setItem(DEVICE_USER_KEY, existing);
-    }
-    return existing;
-  } catch (_) {
-    return 'default-student';
-  }
-}
 
 export function getSavedActiveSessionId() {
   try {
@@ -37,7 +21,6 @@ export function setSavedActiveSessionId(sessionId) {
 }
 
 async function clinicalRequest(path, options = {}) {
-  const userId = resolveClinicalUserId();
   const timeoutMs = Number(options.timeoutMs) || (path.includes('/tutor') || path.includes('/finalize') ? 25000 : 12000);
   const url = `${API_BASE_URL}${path}`;
 
@@ -50,7 +33,7 @@ async function clinicalRequest(path, options = {}) {
         signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
-          'X-Criza-User-Id': userId,
+          ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
           ...(options.headers || {}),
         },
       });

@@ -1,7 +1,7 @@
 import { apiRequest, API_URL } from './apiClient.js';
 
 export async function generateVideo({ topic, context = null, language = 'pt', organId = null, focusOrgan = false } = {}) {
-  return apiRequest('/api/media/generate-video', {
+  return apiRequest('/api/media/tours', {
     method: 'POST',
     body: JSON.stringify({
       topic: topic,
@@ -14,7 +14,7 @@ export async function generateVideo({ topic, context = null, language = 'pt', or
 }
 
 export async function getVideoStatus(jobId) {
-  return apiRequest(`/api/media/video-status/${encodeURIComponent(jobId)}`, { method: 'GET' });
+  return apiRequest(`/api/media/tours/${encodeURIComponent(jobId)}`, { method: 'GET' });
 }
 
 

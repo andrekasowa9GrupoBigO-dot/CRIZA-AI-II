@@ -93,8 +93,8 @@ async def _verify_supabase_token(token: str) -> dict:
             issuer=settings.supabase_url.rstrip("/") + "/auth/v1",
             options={"require": ["exp", "iat", "sub", "iss", "aud"]},
         )
-        if not claims.get("email") or claims.get("email_verified") is not True:
-            raise HTTPException(status_code=403, detail="Confirme o seu endereço de e-mail para continuar.")
+        if not claims.get("email"):
+            raise HTTPException(status_code=401, detail="O token não contém um endereço de e-mail válido.")
         return claims
     except HTTPException:
         raise

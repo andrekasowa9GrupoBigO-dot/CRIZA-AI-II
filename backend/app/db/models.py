@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, Uuid, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, Uuid, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
@@ -158,6 +158,9 @@ class ClinicalSession(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
     current_stage: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     unlocked_stage: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    timer_total_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    timer_remaining_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    timer_paused: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(
 async def test_knowledge_documents_are_isolated_between_authenticated_users():
     suffix = uuid4().hex
     email_a = f"student-a-{suffix}@example.com"
-    email_b = f"student-b-{suffix}@example.test"
+    email_b = f"student-b-{suffix}@example.com"
     document_global = uuid4()
     document_a = uuid4()
     document_b = uuid4()

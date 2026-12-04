@@ -44,7 +44,6 @@ BEGIN
 
     UPDATE public.users
        SET auth_user_id = NEW.id,
-           email = COALESCE(NEW.email, ''),
            display_name = COALESCE(NULLIF(public.users.display_name, ''), resolved_name),
            updated_at = now()
      WHERE auth_user_id = NEW.id

@@ -117,6 +117,6 @@ async def synthesize_speech(text: str, voice_name: str = "Kore", language: str =
     clean_text = text.strip()
     if not clean_text:
         raise ValueError("O texto para síntese não pode estar vazio.")
-    if len(clean_text) > MAX_TTS_CHARACTERS:
-        raise ValueError("O texto excede o limite de 5000 caracteres.")
+    if len(clean_text) > MAX_TTS_CHARACTERS or len(clean_text.encode("utf-8")) > MAX_TTS_BYTES:
+        raise ValueError("O texto excede o limite de síntese permitido.")
     return await asyncio.to_thread(_synthesize_sync, clean_text, voice_name, language)

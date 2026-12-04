@@ -54,9 +54,9 @@ def test_clinical_stage_contract_bounds_progression():
     from pydantic import ValidationError
     from app.clinical_api_schemas import ClinicalStageRequest
 
-    assert ClinicalStageRequest(stage=0).responses == {}
+    assert ClinicalStageRequest(nextStage=1).responses == {}
     try:
-        ClinicalStageRequest(stage=9)
+        ClinicalStageRequest(nextStage=9)
     except ValidationError:
         pass
     else:

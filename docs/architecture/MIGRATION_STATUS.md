@@ -83,3 +83,16 @@ O Express permanece intacto e continua a ser o servidor legado activo. Não remo
 - Confirmar os últimos consumidores legacy de conversas/progresso e WebSocket multiagente.
 - Só depois remover `server.js`, `server/` e dependências Express, preservando todos os contratos ainda consumidos.
 - Não fazer merge deste PR draft sem aprovação expressa.
+
+
+## Validação PostgreSQL D2 — resultado confirmado
+
+No commit `09aa1a28ce5de8cc84488c7638fdd8ac9ecb3b40`, o Architecture CI concluiu com sucesso:
+- Frontend tests e Vite production build.
+- Inicialização de PostgreSQL 16 com pgvector.
+- Aplicação das migrações SQL históricas 001–004.
+- `alembic stamp 0001_baseline` e `alembic upgrade head`, incluindo as revisões 0007–0009.
+- Compilação Python e suite pytest.
+- Teste de integração real que cria dois utilizadores e verifica que cada um só lista documentos globais e os seus próprios documentos, além de impedir a eliminação cruzada.
+
+Este resultado valida a sequência de migrações e o isolamento RAG no PostgreSQL de CI. Não valida ainda chamadas Gemini reais, object storage externo, execução em produção nem todos os fluxos da plataforma.

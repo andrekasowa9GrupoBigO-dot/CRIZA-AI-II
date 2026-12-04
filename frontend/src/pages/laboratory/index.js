@@ -8,6 +8,7 @@ import { sendChatMessage } from '../../services/api/chatService.js';
 import { consumeLabFocus } from '../../stores/lab/labFocusStore.js';
 import { voiceEngine } from '../../services/voice/voiceEngine.js';
 import { renderMarkdown } from '../../utils/renderMarkdown.js';
+import { classifyAnatomyStructure } from './anatomyCatalog.js';
 
 const METADATA_URL = '/models/anatomy/metadata/z_anatomy_index.json';
 const COMPLETE_MODEL_URL = '/models/z-anatomy-complete.glb';
@@ -25,14 +26,20 @@ const FILES_BY_GROUP = Object.fromEntries(SUBSYSTEMS.map((s) => [s.id, s.files])
 
 const SYSTEMS = [
   { id: 'skeletal', number: '1', label: 'Esquelético', color: '#e8dec8', icon: '<path d="M8 32a12 12 0 0 1 12-12h4l6-6 6 6h4a12 12 0 0 1 12 12v4H8z"/><path d="M8 36h48v10H8zM16 46l-4 8M48 46l4 8"/>', groups: ['skeletal'], match: null, description: 'O sistema esquelético dá suporte estrutural, protege órgãos e serve de alavanca para o movimento. Inclui ossos axiais e apendiculares.' },
-  { id: 'insertions', number: '2', label: 'Inserções Musculares', color: '#f4c7a1', icon: '<path d="M10 52 38 24l8 8-28 28z"/><path d="M38 24l6-10 12 12-10 6"/><path d="m52 18 6-6"/>', groups: ['skeletal'], match: /tendon|insertion|aponeurosis|fascia|ligament|enthesis/i, description: 'Pontos de fixação dos tendões e ligamentos ao osso. São essenciais para transmitir força e estabilizar as articulações.' },
+  { id: 'insertions', number: '2', label: 'Inserções Musculares', color: '#f4c7a1', icon: '<path d="M10 52 38 24l8 8-28 28z"/><path d="M38 24l6-10 12 12-10 6"/><path d="m52 18 6-6"/>', groups: ['skeletal', 'muscular'], match: /tendon|insertion|aponeurosis|fascia|ligament|enthesis/i, description: 'Pontos de fixação dos tendões e ligamentos ao osso. São essenciais para transmitir força e estabilizar as articulações.' },
   { id: 'joints', number: '3', label: 'Articulações', color: '#7dd3fc', icon: '<circle cx="20" cy="32" r="12"/><circle cx="44" cy="32" r="12"/><path d="M30 26h4v12h-4z"/>', groups: ['skeletal'], match: /joint|articulation|condyle|synov|capsule/i, description: 'Estruturas que unem ossos e permitem movimento controlado, com cápsula, ligamentos e superfícies articulares.' },
   { id: 'muscular', number: '4', label: 'Muscular', color: '#f87171', icon: '<path d="M10 38c8-14 18-18 24-12s8 18 20 12"/><path d="M12 48c10-10 18-8 24-2s12 4 18-2"/>', groups: ['muscular'], match: null, description: 'O sistema muscular permite o movimento, mantém a postura e participa na termogénese e na circulação de retorno.' },
   { id: 'cardiovascular', number: '5', label: 'Cardiovascular', color: '#ef4444', icon: '<path d="M32 54S10 42 10 25a12 12 0 0 1 22-6 12 12 0 0 1 22 6c0 17-22 29-22 29z"/><path d="M14 28h10l5-8 7 16 5-9h9"/>', groups: ['cardiovascular'], match: null, description: 'Coração e vasos responsáveis pelo transporte de sangue, oxigénio e nutrientes para todos os tecidos.' },
-  { id: 'lymphatic', number: '6', label: 'Linfático', color: '#a78bfa', icon: '<circle cx="22" cy="22" r="7"/><circle cx="42" cy="34" r="9"/><circle cx="20" cy="44" r="6"/><path d="M28 26 36 31M26 40l9-4"/>', groups: ['cardiovascular'], match: /lymph|linfa|node|nodule|thymus|spleen|baço/i, description: 'Rede de vasos e nódulos linfáticos que drena fluido intersticial, filtra agentes patogénicos e apoia a imunidade.' },
+  { id: 'lymphatic', number: '6', label: 'Linfático', color: '#a78bfa', icon: '<circle cx="22" cy="22" r="7"/><circle cx="42" cy="34" r="9"/><circle cx="20" cy="44" r="6"/><path d="M28 26 36 31M26 40l9-4"/>', groups: ['cardiovascular', 'visceral'], match: /lymph|linfa|node|nodule|thymus|spleen|baço/i, description: 'Rede de vasos e nódulos linfáticos que drena fluido intersticial, filtra agentes patogénicos e apoia a imunidade.' },
   { id: 'nervous', number: '7', label: 'Nervoso e Sentidos', color: '#facc15', icon: '<path d="M32 8a10 10 0 0 0-10 10 9 9 0 0 0-4 17 9 9 0 0 0 6 13 9 9 0 0 0 16 0 9 9 0 0 0 6-13 9 9 0 0 0-4-17A10 10 0 0 0 32 8z"/><path d="M32 18v28M22 26l8 6M42 26l-8 6"/>', groups: ['nervous'], match: null, description: 'Cérebro, medula e nervos periféricos: coordenação, percepção sensorial e controlo motor integrado.' },
   { id: 'visceral', number: '8', label: 'Visceral', color: '#34d399', icon: '<path d="M18 20h28a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8z"/><path d="M20 28c6 6 18 6 24 0M20 44c6-6 18-6 24 0"/>', groups: ['visceral'], match: null, description: 'Órgãos internos dos sistemas digestivo, respiratório e urogenital, incluindo fígado, pulmões, estômago e rins.' },
   { id: 'regions', number: '9', label: 'Regiões do Corpo', color: '#38bdf8', icon: '<path d="M32 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/><path d="M24 22h16l6 14-6 4 4 16H26l4-16-6-4z"/>', groups: [], match: /region|região|cavity|cavidade/i, description: 'Divisões topográficas do corpo e referências anatómicas de superfície usadas para localizar estruturas.' },
+  { id: 'digestive', number: '10', label: 'Digestivo', color: '#e9a36b', icon: '<path d="M18 12c-4 8-4 28 4 38 6 7 17 2 16-7-1-6-7-7-8-13-1-5 3-8 8-8 6 0 10 4 10 10"/>', groups: ['visceral'], match: /liver|hepat|gall.?bladder|stomach|gaster|intestin|duodenum|jejunum|ileum|colon|rectum|pancreas|esophag|appendix|cecum|biliary/i, description: 'Órgãos e estruturas do tubo digestivo e órgãos anexos, responsáveis pela ingestão, digestão, absorção e eliminação.' },
+  { id: 'respiratory', number: '11', label: 'Respiratório', color: '#f28b9b', icon: '<path d="M31 12v18M31 30c-7-14-17-13-20 2-4 18 5 24 18 18M33 30c7-14 17-13 20 2 4 18-5 24-18 18"/>', groups: ['visceral'], match: /lung|pulmon|bronch|trache|laryn|pharyn|respiratory|pleura|alveol|diaphragm/i, description: 'Vias aéreas, pulmões e estruturas associadas às trocas gasosas e ventilação pulmonar.' },
+  { id: 'urinary', number: '12', label: 'Urinário', color: '#c084fc', icon: '<path d="M18 14c-8 0-10 12-7 22 3 9 12 10 17 2V18c-3-3-6-4-10-4zM46 14c8 0 10 12 7 22-3 9-12 10-17 2V18c3-3 6-4 10-4zM25 38h14M32 38v16"/>', groups: ['visceral'], match: /kidney|renal|ureter|urinary|urinary bladder|urethra|nephro/i, description: 'Rins, vias urinárias e estruturas responsáveis pela filtração sanguínea, formação e excreção da urina.' },
+  { id: 'reproductive', number: '13', label: 'Reprodutor', color: '#ec8ac4', icon: '<path d="M32 10v14M22 20c-10 0-13 12-6 19 5 5 11 3 16-3 5 6 11 8 16 3 7-7 4-19-6-19"/>', groups: ['visceral'], match: /testis|testicle|epididym|prostat|seminal|penis|scrot|ovary|ovarian|uter|vagin|vulva|clitoris|fallopian|uterine tube|reproductive|labium|labia/i, description: 'Órgãos e vias reprodutoras femininas e masculinas, associados à reprodução humana.' },
+  { id: 'endocrine', number: '14', label: 'Endócrino', color: '#fbbf24', icon: '<path d="M32 8v48M17 18c8-6 22-6 30 0M17 46c8 6 22 6 30 0M22 32h20"/>', groups: ['visceral', 'nervous'], match: /thyroid|parathyroid|adrenal|suprarenal|pituitary|hypophysis|pineal|endocrine|islet of langerhans|pancreatic islet/i, description: 'Glândulas e tecidos endócrinos que regulam metabolismo, crescimento, reprodução e homeostase por meio de hormonas.' },
+  { id: 'sensory', number: '15', label: 'Sensorial e Tegumentar', color: '#67c7d4', icon: '<path d="M5 32s10-16 27-16 27 16 27 16-10 16-27 16S5 32 5 32z"/><circle cx="32" cy="32" r="7"/>', groups: ['nervous', 'visceral', 'skeletal'], match: /eyeball|eye|retina|cornea|iris|lens|ear|cochlea|auricle|tympan|vestibul|olfactory|taste bud|skin|epiderm|dermis|hair follicle|nail|integument|sensory/i, description: 'Estruturas dos órgãos dos sentidos e do sistema tegumentar, incluindo visão, audição, equilíbrio, olfação, gustação e proteção cutânea.' },
 ];
 
 const SYSTEM_BY_ID = Object.fromEntries(SYSTEMS.map((system) => [system.id, system]));
@@ -425,14 +432,12 @@ function _systemsForMesh(mesh) {
   if (mesh?.userData?.systemId) return [mesh.userData.systemId];
   const group = String(mesh?.userData?.subsystem || '');
   const name = String(mesh?.name || '');
-  const matched = SYSTEMS
-    .filter((system) => system.match && system.match.test(name) && (!system.groups.length || system.groups.includes(group)))
-    .map((system) => system.id);
+  const classified = classifyAnatomyStructure(group, name);
+  if (classified && SYSTEM_BY_ID[classified]) return [classified];
   const base = SYSTEMS
     .filter((system) => !system.match && system.groups.includes(group))
     .map((system) => system.id);
-  const ids = [...new Set([...base, ...matched])];
-  return ids.length ? ids : ['uncategorized'];
+  return base.length ? base : ['uncategorized'];
 }
 
 function _filesForSystem(id) {
@@ -460,7 +465,13 @@ function _material(sub, name) {
   } else if (sub === 'nervous') {
     key = /(cortex|cerebr|cerebell|brain|lobe|encephal)/.test(n) ? 'cortex' : 'nerve';
     color = key === 'cortex' ? 0xd8b4a0 : 0xeab308;
-  } else if (sub === 'visceral') {
+  } else if (sub === 'digestive') { key = 'digestive'; color = 0xe9a36b; }
+  else if (sub === 'respiratory') { key = 'respiratory'; color = 0xf28b9b; }
+  else if (sub === 'urinary') { key = 'urinary'; color = 0xc084fc; }
+  else if (sub === 'reproductive') { key = 'reproductive'; color = 0xec8ac4; }
+  else if (sub === 'endocrine') { key = 'endocrine'; color = 0xfbbf24; }
+  else if (sub === 'sensory') { key = 'sensory'; color = 0x67c7d4; }
+  else if (sub === 'visceral') {
     if (/(liver|hepat)/.test(n)) { key = 'liver'; color = 0x7f1d1d; }
     else if (/(kidney|renal|adrenal)/.test(n)) { key = 'kidney'; color = 0x8b3a3a; }
     else if (/(lung|bronch|trachea)/.test(n)) { key = 'lung'; color = 0xd9777f; }
@@ -708,7 +719,7 @@ export default function render(root) {
 
     const assembly = _el('div', { class: 'lab-assembly' });
     const assemblyHead = _el('div', { class: 'lab-assembly__head' }, `
-      <span class="lab-assembly__count" data-assembly-count>1 / 9</span>
+      <span class="lab-assembly__count" data-assembly-count>1 / 15</span>
       <span class="lab-assembly__label" data-assembly-label>sistema visível</span>`);
     const assemblyBar = _el('div', { class: 'lab-assembly__bar' }, '<span data-assembly-fill style="width:11.1%"></span>');
     const assemblyActions = _el('div', { class: 'lab-assembly__actions' });
@@ -758,7 +769,7 @@ export default function render(root) {
         </div>
         <span class="lab-inspector-badge" data-insp-badge>● Inativo</span>
       </div>
-      <p class="lab-inspector-desc" data-insp-description>Selecione uma estrutura no modelo 3D, numa das 9 coleções ou use a pesquisa para começar.</p>
+      <p class="lab-inspector-desc" data-insp-description>Selecione uma estrutura no modelo 3D, numa das coleções ou use a pesquisa para começar.</p>
       <div class="lab-inspector-section">
         <h3>Controlos Rápidos</h3>
         <label class="lab-switch"><span>Mostrar Nomes Anatómicos</span><input type="checkbox" data-toggle-labels checked /></label>
@@ -993,7 +1004,9 @@ export default function render(root) {
       mesh.userData.subsystem = sub;
       mesh.userData.isFascia = /fascia|tendon|aponeurosis|retinaculum/i.test(mesh.name);
       if (!mesh.userData.originalMaterial) mesh.userData.originalMaterial = _cloneMaterial(mesh.material);
-      const spec = _material(sub, mesh.name);
+      const systemId = classifyAnatomyStructure(sub, mesh.name) || sub;
+      mesh.userData.systemId = systemId;
+      const spec = _material(systemId, mesh.name);
       mesh.material = spec.material.clone();
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = 0; });
@@ -1002,32 +1015,28 @@ export default function render(root) {
       _candidateKeys(mesh.name).forEach((k) => { if (!state.meshByName.has(k)) state.meshByName.set(k, mesh); });
     }
 
-    const EXTERNAL_VISCERAL = /penis|scrotum|testis|testicle|vulva|clitoris|labium|perineum|pudend/i;
-
     function _registerCompleteMesh(mesh) {
       if (!mesh || !mesh.isMesh) return;
       const extras = mesh.userData || {};
       const systemIndex = Number(extras.system_index || 0);
       const system = SYSTEMS.find((item) => Number(item.number) === systemIndex);
-      const systemId = system?.id || 'uncategorized';
+      const legacySystemId = system?.id || 'uncategorized';
       const subsystem = extras.system_subsystem || system?.groups?.[0] || 'visceral';
       const sourceName = String(extras.source_name || mesh.name || 'Estrutura').trim();
+      const classifiedSystemId = classifyAnatomyStructure(subsystem, sourceName);
+      const systemId = classifiedSystemId || legacySystemId;
       mesh.userData.systemId = systemId;
       mesh.userData.systemIndex = systemIndex;
       mesh.userData.subsystem = subsystem;
       mesh.userData.sourceName = sourceName;
       mesh.userData.isFascia = /fascia|tendon|aponeurosis|retinaculum/i.test(sourceName);
       mesh.name = sourceName;
-      const spec = _material(subsystem, sourceName);
+      const spec = _material(systemId === 'uncategorized' ? subsystem : systemId, sourceName);
       mesh.material = spec.material.clone();
       mesh.userData.originalMaterial = spec.material;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = 0; });
       mesh.visible = state.visibleSystems.has(systemId);
-      if (systemId === 'visceral' && EXTERNAL_VISCERAL.test(sourceName)) {
-        mesh.userData.externalVisceral = true;
-        mesh.visible = false;
-      }
       state.meshes.push(mesh);
       _candidateKeys(sourceName).forEach((k) => { if (!state.meshByName.has(k)) state.meshByName.set(k, mesh); });
     }
@@ -1219,7 +1228,7 @@ export default function render(root) {
     }
 
     function _isMeshRenderedVisible(mesh) {
-      if (!mesh || !mesh.visible || mesh.userData.externalVisceral) return false;
+      if (!mesh || !mesh.visible) return false;
       let node = mesh.parent;
       while (node) {
         if (node.visible === false) return false;
@@ -1249,7 +1258,7 @@ export default function render(root) {
 
     function _applyVisibility() {
       if (state.mode === 'isolated' && state.selectedMesh) {
-        state.meshes.forEach((mesh) => { mesh.visible = !mesh.userData.externalVisceral && mesh === state.selectedMesh; });
+        state.meshes.forEach((mesh) => { mesh.visible = mesh === state.selectedMesh; });
         needsRender = true;
         return;
       }
@@ -1259,10 +1268,6 @@ export default function render(root) {
         group.visible = SYSTEMS.some((system) => state.visibleSystems.has(system.id) && system.groups.includes(item.id));
       });
       state.meshes.forEach((mesh) => {
-        if (mesh.userData.externalVisceral) {
-          mesh.visible = false;
-          return;
-        }
         const systemId = mesh.userData.systemId;
         if (systemId) {
           mesh.visible = state.visibleSystems.has(systemId);
@@ -1629,7 +1634,7 @@ export default function render(root) {
       return true;
     }
 
-    /* ── Outliner das 9 coleções Z-Anatomy ────────────────────────────── */
+    /* ── Outliner por sistema anatómico ────────────────────────────── */
     function renderOutliner() {
       systemsBox.innerHTML = '';
       const ids = [...SYSTEMS.map((system) => system.id), 'uncategorized'];

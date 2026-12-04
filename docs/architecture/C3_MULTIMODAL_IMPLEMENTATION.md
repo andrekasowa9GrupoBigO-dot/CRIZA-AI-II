@@ -1,6 +1,6 @@
 # C3 — Multimodalidade e gestão privada de ficheiros
 
-**Estado:** implementação consolidada na branch `feature/c3-multimodal-foundation`; aguarda CI e revisão do PR.  
+**Estado:** integrada na `main` pelo PR #21 (commit `064cb8470a8f1ea0e178c8ece9639d361b315a1f`). CI do PR aprovado; integração real com Gemini/S3 depende da configuração do ambiente.  
 **Backend:** FastAPI, com reutilização do ModelGateway Gemini existente.  
 **Tipos suportados:** JPEG, PNG, WebP, PDF, TXT e Markdown.
 

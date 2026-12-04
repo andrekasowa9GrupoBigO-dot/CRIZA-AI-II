@@ -61,7 +61,7 @@ def upgrade() -> None:
         RAISE EXCEPTION 'Clinical case versions are immutable; create a new version instead.'
             USING ERRCODE = '55000';
     END;
-    $ LANGUAGE plpgsql;
+    $func$ LANGUAGE plpgsql;
     """)
     op.execute("""
     CREATE TRIGGER trg_clinical_case_versions_immutable

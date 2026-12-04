@@ -12,14 +12,24 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import current_user
-from app.db.models import MediaAsset, UserAccount
+from app.db.models import InteractiveTour, MediaAsset, UserAccount
 from app.db.session import AsyncSessionLocal, get_db
 from app.services.multimodal import MediaValidationError, validate_media
 from app.services.multimodal_analysis import analyse_asset
 from app.services.object_storage import MediaStorageError, delete_object, read_object, store_object
 from app.core.config import settings
+from app.services.interactive_tours import generate_interactive_tour
 
 router = APIRouter(prefix="/media", tags=["Multimodal Media"])
+
+
+class InteractiveTourRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: str = Field(default="Anatomia Humana", min_length=1, max_length=300)
+    context: str | None = Field(default=None, max_length=3000)
+    language: str = Field(default="pt", min_length=2, max_length=20)
+    organ_id: str | None = Field(default=None, max_length=100)
+    focus_organ: bool = False
 
 
 class MediaAnalysisRequest(BaseModel):
@@ -225,3 +235,65 @@ async def delete_asset(
     await db.delete(asset)
     await db.commit()
     return {"asset_id": str(asset_id), "status": "deleted"}
+
+
+@router.post("/tours", status_code=status.HTTP_201_CREATED)
+async def generate_tour(
+    payload: InteractiveTourRequest,
+    db: AsyncSession = Depends(get_db),
+    user: UserAccount = Depends(current_user),
+):
+    script = await generate_interactive_tour(
+        topic=payload.topic,
+        language=payload.language,
+        context=payload.context,
+        organ_id=payload.organ_id,
+        focus_organ=payload.focus_organ,
+    )
+    job_id = f"tour-{uuid4().hex[:12]}"
+    tour = InteractiveTour(
+        owner_user_id=user.id,
+        job_id=job_id,
+        title=script["title"],
+        script=script,
+        provider="criza-interactive-tour",
+    )
+    try:
+        db.add(tour)
+        await db.commit()
+    except Exception as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Não foi possível guardar o roteiro 3D.") from exc
+    return {
+        "job_id": job_id,
+        "mode": "interactive_3d_tour",
+        "status": "done",
+        "title": script["title"],
+        "script": script,
+        "provider": tour.provider,
+    }
+
+
+@router.get("/tours/{job_id}")
+async def get_tour(
+    job_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: UserAccount = Depends(current_user),
+):
+    result = await db.execute(
+        select(InteractiveTour).where(
+            InteractiveTour.job_id == job_id,
+            InteractiveTour.owner_user_id == user.id,
+        )
+    )
+    tour = result.scalar_one_or_none()
+    if tour is None:
+        raise HTTPException(status_code=404, detail="Roteiro 3D não encontrado.")
+    return {
+        "job_id": tour.job_id,
+        "mode": "interactive_3d_tour",
+        "status": "done",
+        "title": tour.title,
+        "script": tour.script,
+        "provider": tour.provider,
+    }

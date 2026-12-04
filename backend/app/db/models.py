@@ -43,6 +43,7 @@ class KnowledgeDocument(Base):
     __tablename__ = "knowledge_documents"
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     source_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("sources.id", ondelete="SET NULL"), nullable=True)
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("user_accounts.id", ondelete="CASCADE"), nullable=True, index=True)
     title: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str] = mapped_column(Text, nullable=False, default="Clínica")
     filename: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -99,11 +100,26 @@ class AgentFeedback(Base):
     __table_args__ = (CheckConstraint("rating IN (-1, 1)", name="ck_agent_feedback_rating"),)
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     session_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("conversation_sessions.id", ondelete="SET NULL"), nullable=True)
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("user_accounts.id", ondelete="CASCADE"), nullable=True, index=True)
     agent_name: Mapped[str] = mapped_column(String(100), nullable=False)
     user_query: Mapped[str] = mapped_column(Text, nullable=False)
     agent_response: Mapped[str] = mapped_column(Text, nullable=False)
     corrected_response: Mapped[str | None] = mapped_column(Text, nullable=True)
     rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+
+class InteractiveTour(Base):
+    """Persisted educational 3D tour scripts owned by a student."""
+    __tablename__ = "interactive_tours"
+    __table_args__ = (UniqueConstraint("job_id", name="uq_interactive_tours_job_id"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("user_accounts.id", ondelete="CASCADE"), nullable=False, index=True)
+    job_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    script: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    provider: Mapped[str] = mapped_column(String(100), nullable=False, default="criza-interactive-tour")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 

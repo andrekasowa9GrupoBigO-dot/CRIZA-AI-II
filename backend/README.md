@@ -1,90 +1,115 @@
-# CRIZA AI — Backend Python (arquitectura-alvo)
+# CRIZA AI — Backend principal FastAPI
 
-O backend Python/FastAPI é a arquitectura-alvo para novas funcionalidades e para a migração progressiva da lógica de aplicação. O Node.js/Express permanece temporariamente no repositório como implementação legada, para preservar as funcionalidades existentes durante a transição. Não remover nem declarar a migração concluída antes de migrar e validar as rotas e dados necessários.
+O **FastAPI é o único backend do CRIZA AI**. O frontend Vite consome exclusivamente a API FastAPI. O servidor Express e os módulos Node legados foram removidos na Fase D2.
 
-## Local setup (Windows PowerShell)
+## Arquitectura e serviços
 
-From the repository root:
+- **Frontend:** Vanilla JavaScript, Vite e Three.js.
+- **Backend:** Python, FastAPI e SQLAlchemy assíncrono.
+- **Agentes:** LangGraph e gateway de modelos.
+- **Modelo generativo e embeddings:** Gemini.
+- **Persistência:** PostgreSQL, pgvector e Alembic.
+- **Multimodalidade:** assets privados e análise educativa.
+- **Tempo real:** WebSocket FastAPI em `/ws/chat/{conversation_id}`, autenticado pelo primeiro frame JSON; o token não é enviado na URL.
+- **Laboratório 3D:** roteiros educativos interactivos. Os roteiros não são ficheiros de vídeo renderizados.
 
-~~~powershell
-cd backend
-py -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
-~~~
+## Arranque
 
-Start local services from the repository root:
+Na raiz do repositório, em dois terminais:
 
-~~~powershell
-docker compose -f infrastructure/docker/docker-compose.yml up -d
-~~~
+```powershell
+npm run dev:frontend
+npm run dev:backend
+```
 
-Apply SQL migrations in order (001, 002, 003, 004) to a fresh database. For an existing database, inspect its migration history and create a backup first. Migration 004 extends the original pgvector table; it does not create a duplicate knowledge_chunks table.
+Frontend na porta 3000 e FastAPI na porta 8000.
 
-Then, from backend/, register the existing SQL schema as Alembic's baseline:
+Para produção:
 
-~~~powershell
-$env:PYTHONPATH = (Get-Location).Path
-alembic stamp 0001_baseline
-~~~
+```powershell
+npm run build
+npm start
+```
 
-The baseline is stamp-only. Do not run Alembic upgrade against an empty database before applying SQL migrations 001–004. Future schema changes should use Alembic revisions.
+O comando principal `npm start` inicia FastAPI. Quando existir `frontend/dist/index.html`, o FastAPI serve também a aplicação Vite e os assets estáticos.
 
-Start the API from backend/:
-
-~~~powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-~~~
-
-- OpenAPI: http://127.0.0.1:8000/docs
-- Health: http://127.0.0.1:8000/health
-- Ask agents: POST http://127.0.0.1:8000/api/agents/ask
-- Read conversation: GET http://127.0.0.1:8000/api/conversations/{session_id}
-
-Set GEMINI_API_KEY in backend/.env. Never commit credentials. The API generates a unique session_id when omitted or when the legacy shared value 'default' is received. The client must retain the returned ID for subsequent turns.
-
-## Persistence contract
-
-- SQLAlchemy 2.x asynchronous engine and sessions use asyncpg.
-- Each turn is persisted transactionally as a user message and an assistant message.
-- The original knowledge_documents / knowledge_chunks schema from migrations 001/002 is preserved.
-- KnowledgeChunk maps the existing table; it is not a new table. Embedding dimension remains 768.
-- Express, existing JSON stores, frontend and legacy services remain unchanged.
-
-## Validation
-
-This change has not been executed against a live PostgreSQL instance in this editing environment. Apply migrations and run integration tests locally before using it beyond development.
-
-
-## Knowledge RAG (Phase 3)
-
-- Upload endpoint: `POST /api/knowledge/documents` (multipart form: `file`, optional `category`).
-- Upload requires the `X-Knowledge-Key` header. Configure `KNOWLEDGE_INGEST_API_KEY` with a strong secret before enabling ingestion. Do not expose this key in browser-side JavaScript.
-- Supported formats: text-based PDF, TXT and Markdown; maximum upload size is 15 MB. Scanned PDFs require OCR and are rejected when no text can be extracted.
-- Search endpoint: `POST /api/knowledge/search` with JSON `{"query":"...","top_k":5}`.
-- `POST /api/agents/ask` embeds the question, retrieves up to five nearest knowledge chunks from pgvector and supplies those chunks as context to the selected LangGraph specialist.
-- Embeddings use `gemini-embedding-001` with output dimensionality 768 to match the existing `VECTOR(768)` column. Document and query tasks use their respective retrieval task types.
-- The existing `sources`, `knowledge_documents` and `knowledge_chunks` tables from SQL migrations 001/002 are reused. No duplicate vector table is introduced.
-
-### RAG operational notes
-
-1. Apply SQL migrations 001–004 to the target PostgreSQL database before using these endpoints.
-2. Configure `GEMINI_API_KEY`, `DATABASE_URL` and `KNOWLEDGE_INGEST_API_KEY` in the backend environment.
-3. Keep document ingestion behind a trusted server-side/admin workflow. The ingestion key must never be shipped to the public frontend.
-4. Validate the integration against a real PostgreSQL/pgvector database and a valid Gemini API key before production use. Runtime tests have not been executed by this change.
-
-
-## Direcção da arquitectura
-
-A partir desta etapa, novas funcionalidades de API, domínio, agentes, persistência e RAG devem ser desenvolvidas em `backend/app/`. O frontend Vite deve consumir a API FastAPI. O Express deve ser tratado como legado e mantido apenas para compatibilidade durante a migração.
-
-Comandos a partir da raiz do repositório:
-
-- `npm run dev:frontend` — frontend Vite.
-- `npm run dev:backend` — API FastAPI.
-- `npm run dev:legacy` — Express legado.
+Comandos de apoio:
+- `npm run backend:check` — compilação sintáctica Python.
 - `npm run backend:test` — testes Python.
+- `npm run lint` — verificação Python e build frontend.
 
-Consultar `docs/architecture/TARGET_ARCHITECTURE.md` para o diagrama, responsabilidades e regras de contribuição.
+## Configuração
+
+Criar `backend/.env` a partir de `backend/.env.example` e configurar, no mínimo, `DATABASE_URL`, `GEMINI_API_KEY` e `CORS_ORIGINS`. Configurar as variáveis de armazenamento privado quando for utilizado object storage externo.
+
+Nunca colocar chaves ou credenciais no frontend, em commits ou em ficheiros públicos.
+
+## Base de dados e migrações
+
+O domínio RAG reutiliza as tabelas existentes `knowledge_documents` e `knowledge_chunks`; os embeddings permanecem com dimensão 768. Não criar tabelas vectoriais paralelas.
+
+A instalação de uma base nova continua a exigir a aplicação das migrações SQL históricas 001–004. Para bases existentes, fazer backup e verificar o histórico antes de alterar o esquema. Depois de preparar o esquema histórico e registar o baseline Alembic:
+
+```powershell
+cd backend
+$env:PYTHONPATH = (Get-Location).Path
+alembic upgrade head
+```
+
+Revisões Alembic relevantes:
+- `0005_clinical_session_timer`
+- `0006_private_media_assets`
+- `0007_knowledge_document_owner`
+- `0008_agent_feedback_owner`
+- `0009_interactive_tours`
+
+As revisões 0007–0009 introduzem ownership de documentos RAG, ownership de feedback e persistência de roteiros 3D por estudante. Não executar migrações em produção sem backup, validação do estado actual e plano de rollback.
+
+## Contratos principais
+
+| Domínio | Contrato FastAPI |
+|---|---|
+| Saúde | `GET /health`, `GET /api/health` |
+| Agentes e chat | `/api/agents/*`, `POST /api/chat/message` |
+| Histórico | `/api/conversations/*`, `/api/agents/history/*` |
+| Autenticação e perfil | `/api/auth/*`, `/api/profile/*`, `/api/onboarding/*` |
+| Biblioteca RAG | `/api/knowledge/documents`, `/api/knowledge/search` |
+| Formação e feedback | `/api/training/*` |
+| Casos clínicos | `/api/clinical/*` |
+| Voz | `/api/voice/*` |
+| Assets multimodais | `/api/media/assets/*` |
+| Roteiros 3D | `/api/media/tours/*` |
+| Chat em tempo real | `/ws/chat/{conversation_id}` |
+
+Operações privadas exigem sessão Bearer. A biblioteca e a formação associam dados ao utilizador autenticado; a recuperação RAG disponibiliza apenas documentos globais legados e documentos pertencentes ao estudante.
+
+## WebSocket autenticado
+
+O cliente liga-se a `/ws/chat/{conversation_id}` e envia como primeiro frame:
+
+```json
+{"type":"auth","access_token":"<token de sessão>"}
+```
+
+Após validação, o servidor envia `authenticated` e aceita mensagens de chat. O token não deve ser colocado na query string nem em logs.
+
+## Laboratório 3D — roteiros interactivos
+
+- `POST /api/media/tours` cria um roteiro educativo estruturado e associa-o ao utilizador.
+- `GET /api/media/tours/{job_id}` recupera apenas roteiros pertencentes ao utilizador autenticado.
+- O resultado inclui cenas, ângulos de câmara, prompts visuais, narração e movimentos sugeridos.
+- O serviço utiliza Gemini quando disponível e mantém um roteiro determinístico de fallback.
+- Este contrato não representa geração/renderização de vídeo. A execução visual das cenas pertence ao frontend Three.js e ao Laboratório 3D.
+
+## Validação e limitações conhecidas
+
+A CI executa instalação de dependências, compilação Python, pytest, testes frontend e build Vite. O job backend inicia PostgreSQL com pgvector, aplica as migrações SQL históricas e as revisões Alembic até head, e executa um teste de integração de isolamento de documentos entre dois utilizadores. A aprovação da CI não substitui a validação com credenciais Gemini reais, armazenamento privado externo e ambiente de produção.
+
+A auditoria pós-remoção deve confirmar:
+1. Confirmar que todos os consumidores frontend usam contratos FastAPI.
+2. Validar autenticação e isolamento de dados entre utilizadores.
+3. Aplicar e testar migrações num PostgreSQL real.
+4. Testar RAG, agentes, voz, multimodalidade, casos clínicos, roteiros 3D e WebSocket.
+5. Confirmar que nenhum fluxo necessário dependia dos antigos módulos Express.
+
+O Express já não integra o arranque nem a execução da aplicação. A sua remoção foi feita após a migração dos contratos utilizados; regressões restantes devem ser tratadas directamente no FastAPI.

@@ -92,6 +92,6 @@ def test_http_errors_keep_fastapi_detail_envelope_for_compatibility():
     assert isinstance(unauthenticated.json()["detail"], str)
 
     invalid_request = client.post("/api/knowledge/search", json={"query": "x", "top_k": 99})
-    assert invalid_request.status_code == 422
+    assert invalid_request.status_code == 401
     assert set(invalid_request.json()) == {"detail"}
-    assert isinstance(invalid_request.json()["detail"], list)
+    assert isinstance(invalid_request.json()["detail"], str)

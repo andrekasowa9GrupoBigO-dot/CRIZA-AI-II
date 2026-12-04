@@ -7,22 +7,14 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "node server.js",
+    "dev": "npm run dev:frontend",
     "build": "npm run build --workspace=criza-frontend",
-    "start": "NODE_ENV=production node server.js",
-    "lint": "node --check server.js && node --check server/agents.js && node --check server/rag.js && node --check server/memory.js && node --check server/modelGateway.js",
+    "start": "npm run start:backend",
+    "lint": "npm run backend:check && npm run build",
     "dev:frontend": "npm run dev --workspace=criza-frontend",
     "dev:backend": "cd backend && uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
-    "dev:legacy": "node server.js",
-    "start:legacy": "NODE_ENV=production node server.js",
-    "backend:test": "cd backend && python -m pytest -q"
-  },
-  "dependencies": {
-    "@google/genai": "^3.6.1",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "multer": "^2.5.0",
-    "pdf-parse": "^2.4.5",
-    "ws": "^8.23.1"
+    "backend:test": "cd backend && python -m pytest -q",
+    "start:backend": "cd backend && python run.py",
+    "backend:check": "cd backend && python -m compileall -q app"
   }
 }

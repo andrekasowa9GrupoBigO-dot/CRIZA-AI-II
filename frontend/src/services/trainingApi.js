@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../config/env.js';
+import { authStore } from '../stores/auth/authStore.js';
 
 const DEFAULT_TIMEOUT_MS = 120000;
 
@@ -26,7 +27,9 @@ async function request(path, { body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_M
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
-  const finalHeaders = { ...headers };
+  const token = authStore.getState().accessToken;
+  if (!token) throw new Error('Inicie sessão para utilizar as ferramentas de formação.');
+  const finalHeaders = { Authorization: `Bearer ${token}`, ...headers };
   if (!isForm) finalHeaders['Content-Type'] = 'application/json';
 
   try {
@@ -93,6 +96,12 @@ export function ingestPdf({ agentName, file, sourceTitle = '', onProgress = null
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE_URL}/api/training/ingest-pdf`, true);
+    const token = authStore.getState().accessToken;
+    if (!token) {
+      reject(new Error('Inicie sessão para utilizar as ferramentas de formação.'));
+      return;
+    }
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.timeout = timeoutMs;
     xhr.responseType = 'text';
 

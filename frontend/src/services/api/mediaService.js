@@ -1,8 +1,9 @@
 import { apiRequest, API_URL } from './apiClient.js';
 
-export async function generateVideo({ topic, context = null, language = 'pt', organId = null, focusOrgan = false } = {}) {
-  return apiRequest('/api/media/generate-video', {
+export async function generateInteractiveTour({ topic, context = null, language = 'pt', organId = null, focusOrgan = false } = {}) {
+  return apiRequest('/api/media/tours', {
     method: 'POST',
+    timeoutMs: 120000,
     body: JSON.stringify({
       topic: topic,
       context,
@@ -13,9 +14,14 @@ export async function generateVideo({ topic, context = null, language = 'pt', or
   });
 }
 
-export async function getVideoStatus(jobId) {
-  return apiRequest(`/api/media/video-status/${encodeURIComponent(jobId)}`, { method: 'GET' });
+// Backward-compatible aliases for existing Laboratory UI imports.
+export const generateVideo = generateInteractiveTour;
+
+export async function getInteractiveTour(jobId) {
+  return apiRequest(`/api/media/tours/${encodeURIComponent(jobId)}`, { method: 'GET' });
 }
+
+export const getVideoStatus = getInteractiveTour;
 
 
 import { authStore } from '../../stores/auth/authStore.js';

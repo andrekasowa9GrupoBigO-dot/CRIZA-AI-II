@@ -8,7 +8,7 @@ O **CRIZA AI** é uma plataforma educacional em desenvolvimento que reúne ferra
 
 Este repositório é desenvolvido de forma colaborativa. A sua organização técnica deve permitir que diferentes membros da equipa trabalhem em módulos independentes, respeitando contratos, responsabilidades e decisões arquitecturais comuns.
 
-> **Estado do projecto:** em desenvolvimento. O backend Python/FastAPI é a direcção arquitectural para novas funcionalidades. O servidor Node.js/Express continua presente como implementação legada durante a migração. A documentação distingue a arquitectura prevista dos componentes que já possuem implementação inicial; a presença de código não significa validação de produção.
+> **Estado do projecto:** em desenvolvimento. O backend principal é Python/FastAPI. O servidor Express e os seus módulos foram removidos na Fase D2; a documentação distingue implementação existente de validação de produção.
 
 ---
 
@@ -54,7 +54,7 @@ O CRIZA AI pretende apoiar o processo de aprendizagem de estudantes de Medicina 
 3. **Contratos explícitos:** frontend e backend comunicam através de interfaces e endpoints definidos.
 4. **Evolução incremental:** novas capacidades não devem exigir a reescrita desnecessária dos módulos existentes.
 5. **Segurança por configuração:** credenciais e segredos são mantidos no ambiente do servidor, nunca no código público.
-6. **Compatibilidade durante a migração:** os serviços legados permanecem até que a substituição esteja implementada e verificada.
+6. **Migração controlada:** os contratos legados são substituídos por equivalentes FastAPI antes da remoção do servidor anterior.
 
 ---
 
@@ -133,7 +133,7 @@ A arquitectura definida separa o frontend, a API, a orquestração de agentes, o
 | Persistência | PostgreSQL e SQLAlchemy Async | Armazenar dados relacionais e gerir operações assíncronas. |
 | Cache | Redis | Suportar cache e estado efémero quando os fluxos necessitarem. |
 | Ficheiros | Object Storage | Guardar documentos e ficheiros de forma durável quando integrado. |
-| Compatibilidade legada | Node.js e Express | Preservar temporariamente funcionalidades anteriores durante a migração. |
+| Execução | Uvicorn e FastAPI | Servir a API e, em produção, a build estática do frontend. |
 
 ### 3.3 Arquitectura-alvo versus implementação actual
 
@@ -151,8 +151,8 @@ O documento [Arquitectura-alvo](docs/architecture/TARGET_ARCHITECTURE.md) é a r
 - O frontend deve consumir os contratos da API FastAPI.
 - As chamadas aos modelos devem passar pelo Model Gateway.
 - A lógica de agentes deve permanecer nos módulos de orquestração/agentes.
-- O Express deve ser mantido apenas para compatibilidade temporária, salvo alterações indispensáveis à migração.
-- Não remover serviços legados antes de migrar e verificar as rotas, dados e integrações correspondentes.
+- O Express foi removido da aplicação principal; o FastAPI é a única API HTTP do CRIZA AI.
+- Não reintroduzir um segundo backend HTTP em Node/Express.
 
 ---
 
@@ -232,7 +232,7 @@ O frontend está organizado como workspace npm em `frontend/`. O projecto utiliz
 
 ### 5.4 Implementação legada
 
-Node.js e Express continuam no repositório para manter compatibilidade com funcionalidades existentes. Esta presença não altera a direcção arquitectural: novas funcionalidades de domínio devem ser implementadas no backend FastAPI.
+O FastAPI é o único backend principal e concentra autenticação, agentes, RAG, casos clínicos, voz, multimodalidade, roteiros 3D e WebSocket.
 
 ---
 
@@ -260,8 +260,8 @@ CRIZA-AI-II/
 │   ├── .env.example
 │   └── README.md
 │
-├── server.js                   # Entrada do servidor legado
-├── server/                     # Serviços Node.js/Express legados
+├── backend/run.py              # Entrypoint de produção com PORT configurável
+├── package.json                # Scripts de desenvolvimento, build e execução
 │
 ├── infrastructure/
 │   └── docker/
@@ -399,11 +399,11 @@ Os comandos seguintes são executados na raiz do repositório.
 |---|---|
 | `npm run dev:frontend` | Inicia o servidor de desenvolvimento Vite. |
 | `npm run dev:backend` | Inicia a API FastAPI em `127.0.0.1:8000`. |
-| `npm run dev:legacy` | Inicia o servidor Express legado. |
+| `npm start` | Inicia o backend FastAPI para produção. |
 | `npm run build` | Compila o frontend para distribuição. |
 | `npm run backend:test` | Executa os testes Python com pytest. |
-| `npm run lint` | Executa verificações sintácticas dos ficheiros JavaScript legados definidos no script. |
-| `npm run dev` | Mantém o comando de desenvolvimento legado existente. |
+| `npm run lint` | Verifica a sintaxe do backend e compila o frontend. |
+| `npm run dev` | Inicia o frontend Vite. |
 
 ### 9.1 Iniciar frontend e backend
 
@@ -428,7 +428,7 @@ O Vite apresenta no terminal o endereço local do frontend. A API FastAPI fica d
 - Swagger UI: http://127.0.0.1:8000/docs
 - OpenAPI JSON: http://127.0.0.1:8000/openapi.json
 
-O comando `npm run dev` não deve ser confundido com `npm run dev:backend`: o primeiro preserva o fluxo legado.
+O frontend e o backend são iniciados em terminais separados durante o desenvolvimento; em produção, `npm start` executa o FastAPI e serve a build Vite.
 
 ---
 
@@ -618,13 +618,13 @@ test(knowledge): cover document validation
 
 ### 15.4 Regras arquitecturais para colaboradores
 
-- Não criar novas funcionalidades de domínio no Express, salvo necessidade temporária de compatibilidade.
+- Não reintroduzir um segundo backend HTTP em Node/Express; o FastAPI é a única API principal.
 - Não duplicar serviços, tabelas ou modelos já existentes sem justificação técnica.
 - Não colocar lógica de negócio directamente nos componentes de interface.
 - Não fazer chamadas ao Gemini dispersas pelos módulos; utilizar o Model Gateway.
 - Não aceder à base de dados directamente a partir dos routers quando existir uma camada de serviço/repositório adequada.
 - Não alterar contratos da API sem actualizar os consumidores e a documentação correspondente.
-- Não remover componentes legados sem plano de migração e validação.
+- Remover componentes apenas após confirmar os consumidores, os contratos e os testes de regressão.
 - Manter as alterações dentro do âmbito da tarefa atribuída.
 
 ---
@@ -644,7 +644,7 @@ O repositório encontra-se numa fase de evolução arquitectural e migração pr
 | PostgreSQL | Serviço local definido em Docker Compose. |
 | Redis | Serviço local definido; integração funcional deve ser confirmada por módulo. |
 | Object Storage | Configuração prevista; não assumir integração completa. |
-| Express | Mantido como legado durante a migração. |
+| Express | Removido da aplicação na Fase D2. |
 | Validação de produção | Não declarada como concluída. |
 
 Este quadro é um resumo de orientação e não substitui testes ou inspecção do código. A equipa deve actualizar esta secção quando houver alterações materiais no estado dos componentes.

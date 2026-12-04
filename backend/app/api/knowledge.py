@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Uploa
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.db.session import get_db
+from app.db.session import get_db, get_service_db
 from app.db.models import KnowledgeChunk, KnowledgeDocument
 from app.schemas import (
     KnowledgeDeleteResponse, KnowledgeDocumentsResponse, KnowledgeSearchRequest,
@@ -28,7 +28,7 @@ async def require_ingestion_key(x_knowledge_key: str | None = Header(default=Non
 async def upload_knowledge_document(
     file: UploadFile = File(...),
     category: str = Form(default="Clínica", max_length=100),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_service_db),
 ):
     filename = file.filename or "documento"
     content = await file.read(settings.knowledge_max_file_bytes + 1)
@@ -81,8 +81,8 @@ async def list_knowledge_documents(db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=503, detail="Não foi possível listar os documentos.") from exc
 
 
-@router.delete("/documents/{doc_id}", response_model=KnowledgeDeleteResponse)
-async def delete_knowledge_document(doc_id: UUID, db: AsyncSession = Depends(get_db)):
+@router.delete("/documents/{doc_id}", response_model=KnowledgeDeleteResponse, dependencies=[Depends(require_ingestion_key)])
+async def delete_knowledge_document(doc_id: UUID, db: AsyncSession = Depends(get_service_db)):
     try:
         document = await db.get(KnowledgeDocument, doc_id)
         if document is None:

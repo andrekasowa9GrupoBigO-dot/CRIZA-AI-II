@@ -42,13 +42,23 @@ BEGIN
     );
     resolved_avatar := COALESCE(NEW.raw_user_meta_data ->> 'avatar_url', '');
 
-    INSERT INTO public.users (id, email, display_name, auth_user_id)
-    VALUES (NEW.id, COALESCE(NEW.email, ''), resolved_name, NEW.id)
-    ON CONFLICT (id) DO UPDATE
-       SET email = EXCLUDED.email,
-           display_name = COALESCE(NULLIF(public.users.display_name, ''), EXCLUDED.display_name),
-           auth_user_id = EXCLUDED.auth_user_id,
-           updated_at = now();
+    UPDATE public.users
+       SET auth_user_id = NEW.id,
+           email = COALESCE(NEW.email, ''),
+           display_name = COALESCE(NULLIF(public.users.display_name, ''), resolved_name),
+           updated_at = now()
+     WHERE lower(trim(email)) = lower(trim(COALESCE(NEW.email, '')))
+       AND (auth_user_id IS NULL OR auth_user_id = NEW.id);
+
+    IF NOT FOUND THEN
+        INSERT INTO public.users (id, email, display_name, auth_user_id)
+        VALUES (NEW.id, COALESCE(NEW.email, ''), resolved_name, NEW.id)
+        ON CONFLICT (id) DO UPDATE
+           SET email = EXCLUDED.email,
+               display_name = COALESCE(NULLIF(public.users.display_name, ''), EXCLUDED.display_name),
+               auth_user_id = EXCLUDED.auth_user_id,
+               updated_at = now();
+    END IF;
 
     INSERT INTO public.user_accounts (id, email, name, provider, avatar_url)
     VALUES (

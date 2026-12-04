@@ -91,11 +91,14 @@ export async function sendImageMessage({ file, message, conversationId = 'criza-
       throw new Error(current.failure_reason || 'A análise multimodal falhou.');
     }
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(resolve, 900);
-      signal?.addEventListener('abort', () => {
+      const finish = () => { signal?.removeEventListener('abort', onAbort); resolve(); };
+      const timer = setTimeout(finish, 900);
+      const onAbort = () => {
         clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
         reject(new DOMException('Pedido cancelado.', 'AbortError'));
-      }, { once: true });
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
     });
   }
   throw new Error('A análise demorou mais do que o esperado. Consulte o ficheiro na sua biblioteca multimodal.');

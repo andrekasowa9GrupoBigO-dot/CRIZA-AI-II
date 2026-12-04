@@ -306,6 +306,13 @@ CREATE POLICY criza_knowledge_chunks_read ON public.knowledge_chunks
     FOR SELECT TO authenticated USING (true);
 
 -- Only authenticated sessions receive access to CRIZA tables. APFU grants/policies are untouched.
+-- Supabase default privileges can grant new public tables to anon/authenticated.
+-- Remove those defaults explicitly before assigning the intended least-privilege grants.
+REVOKE ALL PRIVILEGES ON
+    public.user_accounts, public.conversation_sessions,
+    public.conversation_messages, public.media_assets
+FROM PUBLIC, anon, authenticated;
+
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, UPDATE ON public.user_accounts, public.users TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON

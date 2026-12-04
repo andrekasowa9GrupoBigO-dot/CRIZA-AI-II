@@ -56,7 +56,7 @@ def upgrade() -> None:
 
     op.execute("""
     CREATE FUNCTION prevent_clinical_case_version_mutation()
-    RETURNS trigger AS $
+    RETURNS trigger AS $func$
     BEGIN
         RAISE EXCEPTION 'Clinical case versions are immutable; create a new version instead.'
             USING ERRCODE = '55000';

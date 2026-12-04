@@ -15,6 +15,7 @@ SUPPORTED_AUDIO_TYPES = {
 }
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 MAX_TTS_CHARACTERS = 5000
+MAX_TTS_BYTES = 8000
 
 
 class VoiceProviderUnavailable(RuntimeError):

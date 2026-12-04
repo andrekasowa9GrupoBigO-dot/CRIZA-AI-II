@@ -17,7 +17,7 @@ Copy-Item .env.example .env
 
 Start local services from the repository root:
 
-~~~powershell
+~~~
 docker compose -f infrastructure/docker/docker-compose.yml up -d
 ~~~
 
@@ -45,6 +45,29 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 Set GEMINI_API_KEY in backend/.env. Never commit credentials. The API generates a unique session_id when omitted or when the legacy shared value 'default' is received. The client must retain the returned ID for subsequent turns.
 
+## Supabase Storage (S3)
+
+O serviço `app/services/object_storage.py` usa o protocolo S3 para armazenar ficheiros privados no bucket `criza-files`. O adaptador mantém armazenamento local como fallback quando `OBJECT_STORAGE_ENDPOINT` não está definido.
+
+Configuração para o projecto Supabase CRIZA:
+
+~~~dotenv
+OBJECT_STORAGE_ENDPOINT=https://cnesjnpithkndalevtew.storage.supabase.co/storage/v1/s3
+OBJECT_STORAGE_BUCKET=criza-files
+OBJECT_STORAGE_REGION=eu-north-1
+OBJECT_STORAGE_ACCESS_KEY=<S3_ACCESS_KEY_ID>
+OBJECT_STORAGE_SECRET_KEY=<S3_SECRET_ACCESS_KEY>
+~~~
+
+- Obter Access Key ID e Secret Access Key em Storage → S3 Configuration → Access keys.
+- Guardar as duas credenciais apenas em `backend/.env` no desenvolvimento e nos Secrets/Environment Variables do serviço de deploy em produção. Nunca as colocar no frontend, no Git ou em logs.
+- O endpoint deve terminar em `/storage/v1/s3`; utilizar a região exacta apresentada no painel do Supabase.
+- O cliente boto3 está configurado com assinatura SigV4 e path-style addressing, exigidos para compatibilidade com o endpoint S3 do Supabase.
+- O bucket `criza-files` permanece privado. O backend autentica-se com as credenciais S3 exclusivamente no servidor; os endpoints de media exigem autenticação CRIZA e verificam a propriedade do ficheiro antes de o devolver ou eliminar.
+- Endpoints: `POST /api/media/assets` (upload), `GET /api/media/assets` (listar), `GET /api/media/assets/{asset_id}` (metadados), `GET /api/media/assets/{asset_id}/content` (conteúdo privado) e `DELETE /api/media/assets/{asset_id}` (eliminar).
+
+Após configurar as credenciais no ambiente do backend, validar com um utilizador autenticado: carregar um ficheiro permitido, consultar os metadados, descarregar o conteúdo e eliminá-lo. Não considerar a ligação validada até este ciclo terminar com sucesso.
+
 ## Persistence contract
 
 - SQLAlchemy 2.x asynchronous engine and sessions use asyncpg.
@@ -56,7 +79,6 @@ Set GEMINI_API_KEY in backend/.env. Never commit credentials. The API generates 
 ## Validation
 
 This change has not been executed against a live PostgreSQL instance in this editing environment. Apply migrations and run integration tests locally before using it beyond development.
-
 
 ## Knowledge RAG (Phase 3)
 
@@ -74,7 +96,6 @@ This change has not been executed against a live PostgreSQL instance in this edi
 2. Configure `GEMINI_API_KEY`, `DATABASE_URL` and `KNOWLEDGE_INGEST_API_KEY` in the backend environment.
 3. Keep document ingestion behind a trusted server-side/admin workflow. The ingestion key must never be shipped to the public frontend.
 4. Validate the integration against a real PostgreSQL/pgvector database and a valid Gemini API key before production use. Runtime tests have not been executed by this change.
-
 
 ## Direcção da arquitectura
 

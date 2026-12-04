@@ -8,7 +8,11 @@ from app.core.model_gateway import ModelUnavailableError
 from app.db.session import get_db
 from app.db.models import ConversationMessage, ConversationSession, UserAccount
 from app.repositories.conversations import save_exchange
-from app.schemas import AgentAskRequest, AgentAskResponse, ChatMessageRequest
+from app.schemas import (
+    AgentAskRequest, AgentAskResponse, AgentCatalogItem,
+    AgentHistoryDeleteResponse, AgentHistoryResponse,
+    ChatMessageRequest, ChatMessageResponse,
+)
 from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
 
 router = APIRouter(prefix="/agents", tags=["AI Agents"])
@@ -30,7 +34,7 @@ AGENTS_CATALOG = [
 ]
 
 
-@router.get("")
+@router.get("", response_model=list[AgentCatalogItem])
 async def list_agents():
     return AGENTS_CATALOG
 
@@ -62,7 +66,7 @@ async def ask_agents(payload: AgentAskRequest, user: UserAccount = Depends(curre
         raise HTTPException(status_code=500, detail="Erro interno na execução dos agentes.") from exc
 
 
-@router.get("/history/{session_id}")
+@router.get("/history/{session_id}", response_model=AgentHistoryResponse)
 async def get_agent_history(session_id: str, limit: int = 20, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Return persisted messages using the response shape expected by the legacy client."""
     try:
@@ -89,7 +93,7 @@ async def get_agent_history(session_id: str, limit: int = 20, user: UserAccount 
         raise HTTPException(status_code=503, detail="Base de dados indisponível.") from exc
 
 
-@router.delete("/history/{session_id}")
+@router.delete("/history/{session_id}", response_model=AgentHistoryDeleteResponse)
 async def delete_agent_history(session_id: str, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Delete one persisted conversation and its messages."""
     try:
@@ -111,7 +115,7 @@ async def delete_agent_history(session_id: str, user: UserAccount = Depends(curr
         raise HTTPException(status_code=503, detail="Não foi possível limpar o histórico.") from exc
 
 
-@chat_router.post("/message")
+@chat_router.post("/message", response_model=ChatMessageResponse)
 async def legacy_chat_message(payload: ChatMessageRequest, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)):
     """Temporary compatibility route for the existing chat frontend; served by FastAPI."""
     conversation_id = payload.conversation_id

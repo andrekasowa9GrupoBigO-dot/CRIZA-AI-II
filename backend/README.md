@@ -1,6 +1,6 @@
 # CRIZA AI — Backend principal FastAPI
 
-O **FastAPI é o único backend principal** do CRIZA AI. O frontend Vite consome a API FastAPI; o Express foi isolado como legado temporário e já não deve ser utilizado pelos comandos principais.
+O **FastAPI é o único backend do CRIZA AI**. O frontend Vite consome exclusivamente a API FastAPI. O servidor Express e os módulos Node legados foram removidos na Fase D2.
 
 ## Arquitectura e serviços
 
@@ -37,7 +37,6 @@ Comandos de apoio:
 - `npm run backend:check` — compilação sintáctica Python.
 - `npm run backend:test` — testes Python.
 - `npm run lint` — verificação Python e build frontend.
-- `npm run dev:legacy` e `npm run start:legacy` — Express legado, apenas para diagnóstico/rollback durante a migração.
 
 ## Configuração
 
@@ -106,11 +105,11 @@ Após validação, o servidor envia `authenticated` e aceita mensagens de chat. 
 
 A CI executa instalação de dependências, compilação Python, pytest, testes frontend e build Vite. O job backend inicia PostgreSQL com pgvector, aplica as migrações SQL históricas e as revisões Alembic até head, e executa um teste de integração de isolamento de documentos entre dois utilizadores. A aprovação da CI não substitui a validação com credenciais Gemini reais, armazenamento privado externo e ambiente de produção.
 
-A migração do Express só pode ser encerrada depois de:
+A auditoria pós-remoção deve confirmar:
 1. Confirmar que todos os consumidores frontend usam contratos FastAPI.
 2. Validar autenticação e isolamento de dados entre utilizadores.
 3. Aplicar e testar migrações num PostgreSQL real.
 4. Testar RAG, agentes, voz, multimodalidade, casos clínicos, roteiros 3D e WebSocket.
-5. Confirmar que nenhum fluxo necessário depende de `server.js` ou de `server/`.
+5. Confirmar que nenhum fluxo necessário dependia dos antigos módulos Express.
 
-Até essa validação, o Express permanece como fallback explícito. Não é o backend principal e não deve receber novas funcionalidades.
+O Express já não integra o arranque nem a execução da aplicação. A sua remoção foi feita após a migração dos contratos utilizados; regressões restantes devem ser tratadas directamente no FastAPI.

@@ -110,10 +110,19 @@ async def list_cases(db: AsyncSession, user: UserAccount, filters: dict) -> dict
             "lastCompletedSessionId": str(completed[0].id) if completed else None,
             "bestScore": best_scores.get(case.legacy_case_id), "attemptsCount": len(own_sessions),
         })
+    completed_count = sum(card["status"] == "completed" for card in cards)
+    best_by_case = {card["id"]: card["bestScore"] for card in cards if card["bestScore"] is not None}
     return {
         "specialties": sorted(specialties),
-        "summary": {"total": len(cards), "completed": sum(c["status"] == "completed" for c in cards),
-                    "inProgress": sum(c["status"] == "in_progress" for c in cards)},
+        "summary": {
+            "totalCases": len(cards),
+            "completedCount": completed_count,
+            "inProgressCount": sum(card["status"] == "in_progress" for card in cards),
+            "bookmarksCount": sum(card["bookmarked"] for card in cards),
+            "averageScore": round(sum(best_by_case.values()) / len(best_by_case)) if best_by_case else 0,
+            "progressPercent": round((completed_count / len(cards)) * 100) if cards else 0,
+            "bestByCase": best_by_case,
+        },
         "cases": cards,
     }
 
@@ -506,16 +515,48 @@ async def finalize_session(db: AsyncSession, user: UserAccount, session_id: UUID
 
 
 async def performance_overview(db: AsyncSession, user: UserAccount) -> dict:
-    rows = await db.execute(select(ClinicalAssessment, ClinicalSession, ClinicalCase).join(ClinicalSession, ClinicalSession.id == ClinicalAssessment.session_id).join(ClinicalCaseVersion, ClinicalCaseVersion.id == ClinicalSession.case_version_id).join(ClinicalCase, ClinicalCase.id == ClinicalCaseVersion.case_id).where(ClinicalAssessment.owner_user_id == user.id).order_by(ClinicalAssessment.created_at.desc()))
+    rows = await db.execute(
+        select(ClinicalAssessment, ClinicalSession, ClinicalCase)
+        .join(ClinicalSession, ClinicalSession.id == ClinicalAssessment.session_id)
+        .join(ClinicalCaseVersion, ClinicalCaseVersion.id == ClinicalSession.case_version_id)
+        .join(ClinicalCase, ClinicalCase.id == ClinicalCaseVersion.case_id)
+        .where(ClinicalAssessment.owner_user_id == user.id)
+        .order_by(ClinicalAssessment.created_at.desc())
+    )
     records = rows.all()
     keys = ("anamnesis", "physicalExam", "examSelection", "clinicalReasoning", "diagnosis", "treatmentPlan")
-    averages = {key: round(sum(int((a.pillar_scores or {}).get(key, 0)) for a, *_ in records) / len(records)) if records else 0 for key in keys}
-    by_specialty, recent = {}, []
+    averages = {
+        key: round(sum(int((assessment.pillar_scores or {}).get(key, 0)) for assessment, *_ in records) / len(records)) if records else 0
+        for key in keys
+    }
+    catalog_rows = await db.execute(select(ClinicalCase.specialty, ClinicalCase.legacy_case_id).where(ClinicalCase.publication_status == "published"))
+    catalog = catalog_rows.all()
+    total_cases = len(catalog)
+    by_specialty = {
+        specialty: {"specialty": specialty, "totalCases": sum(1 for item in catalog if item[0] == specialty), "completedCount": 0, "totalScore": 0, "bestScore": 0}
+        for specialty in {item[0] for item in catalog}
+    }
+    recent, completed_case_ids = [], set()
     for assessment, session, case in records:
-        entry = by_specialty.setdefault(case.specialty, {"specialty": case.specialty, "completedCount": 0, "totalScore": 0, "bestScore": 0})
+        entry = by_specialty.setdefault(case.specialty, {"specialty": case.specialty, "totalCases": 0, "completedCount": 0, "totalScore": 0, "bestScore": 0})
         entry["completedCount"] += 1
         entry["totalScore"] += assessment.score
         entry["bestScore"] = max(entry["bestScore"], assessment.score)
-        recent.append({"sessionId": str(session.id), "caseId": case.legacy_case_id, "caseCode": case.code, "title": case.title, "specialty": case.specialty, "mode": session.mode, "overallScore": assessment.score, "performanceTier": (assessment.evidence or {}).get("performanceTier"), "completedAt": session.completed_at.isoformat() if session.completed_at else None})
-    for entry in by_specialty.values(): entry["averageScore"] = round(entry.pop("totalScore") / entry["completedCount"])
-    return {"summary": {"total": len(records), "averageScore": round(sum(a.score for a, *_ in records) / len(records)) if records else 0}, "totalEvaluations": len(records), "pillarAverages": averages, "specialtyStats": list(by_specialty.values()), "recentEvaluations": recent[:8]}
+        completed_case_ids.add(case.legacy_case_id)
+        recent.append({
+            "sessionId": str(session.id), "caseId": case.legacy_case_id, "caseCode": case.code,
+            "title": case.title, "specialty": case.specialty, "mode": session.mode,
+            "overallScore": assessment.score, "performanceTier": (assessment.evidence or {}).get("performanceTier"),
+            "completedAt": session.completed_at.isoformat() if session.completed_at else None,
+        })
+    for entry in by_specialty.values():
+        entry["averageScore"] = round(entry.pop("totalScore") / entry["completedCount"]) if entry["completedCount"] else None
+    return {
+        "summary": {
+            "totalCases": total_cases, "completedCount": len(completed_case_ids),
+            "averageScore": round(sum(a.score for a, *_ in records) / len(records)) if records else 0,
+        },
+        "totalEvaluations": len(records), "pillarAverages": averages,
+        "specialtyStats": sorted(by_specialty.values(), key=lambda item: item["specialty"]),
+        "recentEvaluations": recent[:8],
+    }

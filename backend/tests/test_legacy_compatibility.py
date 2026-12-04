@@ -38,10 +38,11 @@ def test_fastapi_keeps_persistent_conversation_read_route():
     assert ("DELETE", "/api/knowledge/documents/{doc_id}") in routes
 
 
-def test_fastapi_exposes_persistent_auth_and_profile_routes():
+def test_fastapi_exposes_supabase_identity_and_profile_routes():
     routes = registered_routes()
-    assert ("POST", "/api/auth/register") in routes
-    assert ("POST", "/api/auth/login") in routes
+    # Credentials and session issuance belong exclusively to Supabase Auth.
+    assert ("POST", "/api/auth/register") not in routes
+    assert ("POST", "/api/auth/login") not in routes
     assert ("POST", "/api/auth/logout") in routes
     assert ("GET", "/api/auth/me") in routes
     assert ("GET", "/api/auth/profiles") in routes
@@ -51,11 +52,9 @@ def test_fastapi_exposes_persistent_auth_and_profile_routes():
     assert ("PUT", "/api/onboarding/{user_id}") in routes
 
 
-def test_password_hash_uses_salted_pbkdf2_and_rejects_wrong_password():
-    from app.api.auth import _password_hash, _verify_password
+def test_custom_password_hash_and_database_session_models_are_removed():
+    from app.db.base import Base
+    from app.db.models import UserAccount
 
-    encoded = _password_hash("correct horse battery staple")
-    assert encoded.startswith("pbkdf2_sha256$")
-    assert _verify_password("correct horse battery staple", encoded)
-    assert not _verify_password("wrong password", encoded)
-    assert _password_hash("correct horse battery staple") != encoded
+    assert "password_hash" not in UserAccount.__table__.columns
+    assert "auth_sessions" not in Base.metadata.tables

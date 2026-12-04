@@ -2,45 +2,23 @@ import { Store } from '../Store.js';
 
 const STORAGE_KEY = 'criza_auth_session';
 
-function readSession() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (!parsed || typeof parsed !== 'object') return null;
-    return parsed;
-  } catch (_) {
-    return null;
-  }
-}
-
-function writeSession(session) {
-  try {
-    if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch (_) {
-    /* localStorage indisponível */
-  }
+// Supabase SDK owns durable session storage and refresh; this store is memory-only.
+function clearLegacySession() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
 }
 
 class AuthStore extends Store {
   constructor() {
-    const session = readSession();
-    super({
-      isAuthenticated: Boolean(session?.accessToken),
-      user: session?.user || null,
-      accessToken: session?.accessToken || null,
-      isLoading: false,
-      error: null,
-    });
+    clearLegacySession();
+    super({ isAuthenticated: false, user: null, accessToken: null, isLoading: false, error: null });
   }
 
   setSession(session) {
-    const normalized = session
-      ? {
-          accessToken: session.accessToken || session.access_token || null,
-          user: session.user || null,
-        }
-      : null;
-    writeSession(normalized);
+    const normalized = session ? {
+      accessToken: session.accessToken || session.access_token || null,
+      user: session.user || null,
+    } : null;
+    clearLegacySession();
     this.setState({
       isAuthenticated: Boolean(normalized?.accessToken),
       accessToken: normalized?.accessToken || null,
@@ -49,22 +27,12 @@ class AuthStore extends Store {
     });
   }
 
-  setLoading(isLoading) {
-    this.setState({ isLoading: Boolean(isLoading) });
-  }
-
-  setError(error) {
-    this.setState({ error: error ? String(error.message || error) : null });
-  }
+  setLoading(isLoading) { this.setState({ isLoading: Boolean(isLoading) }); }
+  setError(error) { this.setState({ error: error ? String(error.message || error) : null }); }
 
   clearSession() {
-    writeSession(null);
-    this.setState({
-      isAuthenticated: false,
-      accessToken: null,
-      user: null,
-      error: null,
-    });
+    clearLegacySession();
+    this.setState({ isAuthenticated: false, accessToken: null, user: null, error: null });
   }
 }
 

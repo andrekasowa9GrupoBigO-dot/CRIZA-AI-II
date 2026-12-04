@@ -73,8 +73,7 @@ class VoiceEngine {
 
   supported() {
     return Boolean(navigator.mediaDevices?.getUserMedia)
-      && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
-      && 'speechSynthesis' in window;
+      && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition || window.MediaRecorder);
   }
 
   createRecognition() {

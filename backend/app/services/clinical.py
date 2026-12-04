@@ -243,6 +243,7 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
         "status": "in_progress" if session.status == "active" else session.status,
         "presentation": data.get("presentation", {}),
         "anamnesisCategories": anamnesis_categories, "physicalManeuvers": physical_maneuvers,
+        "quickQuestions": (data.get("anamnesis") or {}).get("quickQuestions", []),
         "vitals": data.get("physicalExam", {}).get("vitals") if (study_mode or response_map.get("vitals_requested", {}).get("requested")) else None,
         "examsCatalog": exams_catalog, "responses": responses, "orderedExams": ordered,
     }
@@ -261,6 +262,7 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
                 case_data["feedback"] = {"narrative": feedback.narrative, "recommendations": feedback.recommendations}
     session_payload = {**_session_view(session), "caseId": case.legacy_case_id,
         "responses": responses, "orderedExams": ordered,
+        "customQuestions": response_map.get("patient_qa", {}).get("items", []),
         "totalExamCost": sum(float(item.get("cost") or 0) for item in ordered),
         "evaluation": case_data.get("assessment"),
         "feedback": ({

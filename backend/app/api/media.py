@@ -216,6 +216,8 @@ async def delete_asset(
     user: UserAccount = Depends(current_user),
 ):
     asset = await _owned_asset(db, asset_id, user)
+    if asset.status in {"queued", "processing"}:
+        raise HTTPException(status_code=409, detail="Aguarde a conclusão do processamento antes de eliminar o ficheiro.")
     try:
         await delete_object(asset.storage_key, asset.storage_backend)
     except MediaStorageError as exc:

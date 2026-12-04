@@ -1,5 +1,6 @@
 """Persistence operations for the C1.2 clinical API core."""
 from uuid import UUID
+from datetime import datetime, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -7,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
     ClinicalBookmark, ClinicalCase, ClinicalCaseVersion, ClinicalExamOrder,
-    ClinicalResponse, ClinicalSession, UserAccount,
+    ClinicalResponse, ClinicalSession, ClinicalAssessment, ClinicalFeedback, UserAccount,
 )
 
 
@@ -208,6 +209,7 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
     exam_rows = await db.execute(select(ClinicalExamOrder).where(ClinicalExamOrder.session_id == session.id))
     ordered = [e.exam_snapshot for e in exam_rows.scalars().all()]
     data = _content(version)
+    response_map = {item.stage_key: item.response or {} for item in response_rows.scalars().all()}
     study_mode = session.mode == "study" or session.status == "completed"
     anamnesis_categories = [{
         "key": key, "label": value.get("label", ""),
@@ -236,6 +238,19 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
         "vitals": data.get("physicalExam", {}).get("vitals") if study_mode else None,
         "examsCatalog": exams_catalog, "responses": responses, "orderedExams": ordered,
     }
+    case_data["patientQuestions"] = response_map.get("patient_qa", {}).get("items", [])
+    case_data["tutorMessages"] = response_map.get("tutor_messages", {}).get("items", [])
+    case_data["assessment"] = None
+    case_data["feedback"] = None
+    if session.status == "completed":
+        assessment_result = await db.execute(select(ClinicalAssessment).where(ClinicalAssessment.session_id == session.id))
+        assessment = assessment_result.scalar_one_or_none()
+        if assessment:
+            case_data["assessment"] = assessment.evidence
+            feedback_result = await db.execute(select(ClinicalFeedback).where(ClinicalFeedback.assessment_id == assessment.id))
+            feedback = feedback_result.scalar_one_or_none()
+            if feedback:
+                case_data["feedback"] = {"narrative": feedback.narrative, "recommendations": feedback.recommendations}
     session_payload = {**_session_view(session), "caseId": case.legacy_case_id,
         "responses": responses, "orderedExams": ordered}
     return {"session": session_payload, "caseData": case_data}

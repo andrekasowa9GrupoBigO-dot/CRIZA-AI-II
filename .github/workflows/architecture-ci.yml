@@ -25,6 +25,22 @@ jobs:
   backend:
     name: Python backend checks
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: criza
+          POSTGRES_USER: criza
+          POSTGRES_PASSWORD: criza_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U criza -d criza"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://criza:criza_dev@localhost:5432/criza
     defaults:
       run:
         working-directory: backend
@@ -37,5 +53,30 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: python -m pip install --upgrade pip
       - run: pip install -r requirements.txt
+      - name: Initialize legacy PostgreSQL schema
+        run: |
+          python - <<'PY'
+          import asyncio
+          from pathlib import Path
+          import asyncpg
+
+          async def main():
+              connection = await asyncpg.connect("postgresql://criza:criza_dev@localhost:5432/criza")
+              migrations = [
+                  "../database/migrations/001_initial_schema.sql",
+                  "../database/migrations/002_knowledge_pgvector.sql",
+                  "../database/migrations/003_clinical_cases_schema.sql",
+                  "../database/migrations/004_architecture_v2.sql",
+              ]
+              for migration in migrations:
+                  await connection.execute(Path(migration).read_text(encoding="utf-8"))
+              await connection.close()
+
+          asyncio.run(main())
+          PY
+      - name: Apply Alembic migrations
+        run: |
+          alembic stamp 0001_baseline
+          alembic upgrade head
       - run: python -m compileall -q app
       - run: PYTHONPATH=. python -m pytest -q

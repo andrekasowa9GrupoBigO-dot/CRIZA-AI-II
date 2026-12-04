@@ -43,7 +43,7 @@ def test_fastapi_exposes_supabase_identity_and_profile_routes():
     # Credentials and session issuance belong exclusively to Supabase Auth.
     assert ("POST", "/api/auth/register") not in routes
     assert ("POST", "/api/auth/login") not in routes
-    assert ("POST", "/api/auth/logout") in routes
+    assert ("POST", "/api/auth/logout") not in routes
     assert ("GET", "/api/auth/me") in routes
     assert ("GET", "/api/auth/profiles") in routes
     assert ("GET", "/api/profile/{user_id}") in routes

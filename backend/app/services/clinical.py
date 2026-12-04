@@ -467,7 +467,28 @@ async def finalize_session(db: AsyncSession, user: UserAccount, session_id: UUID
     assessment = ClinicalAssessment(session_id=session.id, owner_user_id=user.id, score=result["overallScore"], pillar_scores=result["pillarScores"], evidence=result)
     db.add(assessment)
     await db.flush()
-    db.add(ClinicalFeedback(assessment_id=assessment.id, narrative=f"### Síntese pedagógica — {result['performanceTier']}\n\n**Pontos fortes:** {' '.join(result['correctDecisions']) or 'Percurso concluído.'}\n\n**A consolidar:** {' '.join(result['incorrectDecisions']) or 'Mantenha a consistência do raciocínio clínico.'}", recommendations=["Rever os pilares com pontuação inferior a 70%.", "Consultar as referências científicas associadas ao caso."]))
+    narrative = f"### Síntese pedagógica — {result['performanceTier']}\n\n**Pontos fortes:** {' '.join(result['correctDecisions']) or 'Percurso concluído.'}\n\n**A consolidar:** {' '.join(result['incorrectDecisions']) or 'Mantenha a consistência do raciocínio clínico.'}"
+    try:
+        from app.agents.graph import criza_graph
+        content = _content(version)
+        prompt = (
+            "Produza um feedback formativo conciso em Português de Portugal. "
+            "Explique pontos fortes, omissões e três recomendações de estudo. "
+            "Não altere nem recalcule a pontuação objectiva fornecida. "
+            f"Pontuação objectiva: {result['overallScore']}% ({result['performanceTier']}). "
+            f"Pontuações por pilar: {result['pillarScores']}. "
+            f"Decisões correctas: {result['correctDecisions']}. "
+            f"Decisões a corrigir: {result['incorrectDecisions']}. "
+            f"Exames essenciais omitidos: {result['missedEssentialExams']}. "
+            f"Exames desnecessários: {result['unnecessaryExams']}. "
+            f"Diagnóstico de referência: {(content.get('diagnosis') or {}).get('referenceDiagnosis', 'não definido')}. "
+            f"Referências: {content.get('references', [])}."
+        )
+        feedback_result = await criza_graph.ainvoke({"query": prompt, "session_id": f"clinical-feedback-{session.id}", "target_agent": None, "context": {"task": "educational_clinical_feedback"}})
+        narrative = feedback_result.get("response") or narrative
+    except Exception:
+        pass
+    db.add(ClinicalFeedback(assessment_id=assessment.id, narrative=narrative, recommendations=["Rever os pilares com pontuação inferior a 70%.", "Consultar as referências científicas associadas ao caso."]))
     await db.commit()
     return await session_details(db, user, session.id)
 

@@ -1,6 +1,6 @@
-"""Scope conversation session identifiers to authenticated owners.
+"""Conversation ownership is provisioned by the Supabase Auth SQL migration.
 
-Existing rows with user_id NULL are retained as legacy, inaccessible records.
+Revision retained to preserve the existing Alembic dependency chain.
 """
 from alembic import op
 
@@ -11,27 +11,11 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.drop_constraint(
-        "conversation_sessions_external_session_id_key",
-        "conversation_sessions",
-        type_="unique",
-    )
-    op.create_unique_constraint(
-        "uq_conversation_sessions_user_external",
-        "conversation_sessions",
-        ["user_id", "external_session_id"],
-    )
+    # database/migrations/006_supabase_auth_rls.sql creates the owner-scoped
+    # unique constraint and transaction-context RLS policies.
+    pass
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "uq_conversation_sessions_user_external",
-        "conversation_sessions",
-        type_="unique",
-    )
-    # This may fail if multiple owners now share the same external session ID.
-    op.create_unique_constraint(
-        "conversation_sessions_external_session_id_key",
-        "conversation_sessions",
-        ["external_session_id"],
-    )
+    # Security constraints are not automatically removed by downgrade.
+    pass

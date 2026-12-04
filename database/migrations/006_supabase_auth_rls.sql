@@ -47,8 +47,11 @@ BEGIN
            email = COALESCE(NEW.email, ''),
            display_name = COALESCE(NULLIF(public.users.display_name, ''), resolved_name),
            updated_at = now()
-     WHERE lower(trim(email)) = lower(trim(COALESCE(NEW.email, '')))
-       AND (auth_user_id IS NULL OR auth_user_id = NEW.id);
+     WHERE auth_user_id = NEW.id
+        OR (
+            lower(trim(email)) = lower(trim(COALESCE(NEW.email, '')))
+            AND (auth_user_id IS NULL OR auth_user_id = NEW.id)
+        );
 
     IF NOT FOUND THEN
         INSERT INTO public.users (id, email, display_name, auth_user_id)

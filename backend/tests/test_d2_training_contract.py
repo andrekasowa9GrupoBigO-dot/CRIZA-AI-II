@@ -1,4 +1,5 @@
 from fastapi.routing import APIRoute
+from starlette.routing import WebSocketRoute
 
 from app.api.auth import current_user
 from app.api.knowledge import router as knowledge_router
@@ -31,11 +32,11 @@ def test_knowledge_and_training_routes_require_authentication():
     protected_training = [("/training/stats", "GET"), ("/training/ingest-text", "POST"), ("/training/ingest-pdf", "POST"), ("/training/documents", "GET"), ("/training/documents", "DELETE"), ("/training/feedback", "POST")]
 
     for path, method in protected_knowledge:
-        route = next(item for item in knowledge_router.routes if isinstance(item, APIRoute) and f"/knowledge{item.path}" == path and method in item.methods)
+        route = next(item for item in knowledge_router.routes if isinstance(item, APIRoute) and item.path == path and method in item.methods)
         assert _has_current_user_dependency(route), f"knowledge:{method} {path}"
 
     for path, method in protected_training:
-        route = next(item for item in training_router.routes if isinstance(item, APIRoute) and f"/training{item.path}" == path and method in item.methods)
+        route = next(item for item in training_router.routes if isinstance(item, APIRoute) and item.path == path and method in item.methods)
         assert _has_current_user_dependency(route), f"training:{method} {path}"
 
 
@@ -52,7 +53,7 @@ def test_interactive_3d_tour_routes_are_registered_and_authenticated():
 def test_websocket_chat_route_is_registered_without_query_token():
     route = next(
         item for item in websocket_router.routes
-        if isinstance(item, APIRoute) and item.path == "/ws/chat/{conversation_id}"
+        if isinstance(item, WebSocketRoute) and item.path == "/ws/chat/{conversation_id}"
     )
     assert "token" not in {parameter.name for parameter in route.dependant.query_params}
 

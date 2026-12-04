@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS public.user_accounts (
     id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email varchar(320) NOT NULL UNIQUE,
     name varchar(200) NOT NULL,
-    password_hash varchar(512),
     provider varchar(30) NOT NULL DEFAULT 'email',
     avatar_url text NOT NULL DEFAULT '',
     onboarding jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -217,11 +216,6 @@ CREATE POLICY criza_user_accounts_update ON public.user_accounts
 DROP POLICY IF EXISTS criza_users_self ON public.users;
 CREATE POLICY criza_users_self ON public.users
     FOR SELECT TO authenticated USING (auth_user_id = (SELECT auth.uid()));
-DROP POLICY IF EXISTS criza_users_update ON public.users;
-CREATE POLICY criza_users_update ON public.users
-    FOR UPDATE TO authenticated USING (auth_user_id = (SELECT auth.uid()))
-    WITH CHECK (auth_user_id = (SELECT auth.uid()));
-
 DROP POLICY IF EXISTS criza_user_profiles_self ON public.user_profiles;
 CREATE POLICY criza_user_profiles_self ON public.user_profiles
     FOR ALL TO authenticated
@@ -314,7 +308,9 @@ REVOKE ALL PRIVILEGES ON
 FROM PUBLIC, anon, authenticated;
 
 GRANT USAGE ON SCHEMA public TO authenticated;
-GRANT SELECT, UPDATE ON public.user_accounts, public.users TO authenticated;
+GRANT SELECT (id, email, name, provider, avatar_url, onboarding, created_at, updated_at) ON public.user_accounts TO authenticated;
+GRANT UPDATE (name, avatar_url, onboarding, updated_at) ON public.user_accounts TO authenticated;
+GRANT SELECT (id, auth_user_id) ON public.users TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     public.user_profiles, public.conversations, public.messages,
     public.agent_executions, public.tasks, public.memories,

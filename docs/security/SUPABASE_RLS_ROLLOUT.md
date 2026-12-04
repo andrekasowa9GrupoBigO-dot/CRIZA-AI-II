@@ -1,6 +1,6 @@
 # Supabase Auth and RLS rollout — CRIZA AI
 
-**Status:** Supabase schema migrations 006–008 applied and verified; frontend/backend deployment configuration and end-to-end tests remain pending.
+**Status:** Supabase schema migrations 006–009 applied and verified; frontend/backend deployment configuration and end-to-end tests remain pending.
 **Supabase project:** CRIZA (cnesjnpithkndalevtew)
 **Working branch:** security/rls-fastapi-context
 
@@ -25,11 +25,11 @@ Verification confirmed RLS enabled on all 16 tables and no remaining table grant
 
 ## 3. Database migration
 
-`database/migrations/006_supabase_auth_rls.sql` provisions the Auth-linked profile mirror, backfills matching existing Auth identities, creates the conversation and private-media tables expected by the current ORM, and installs ownership policies. Migrations 007 and 008 remove default grants, remove the obsolete password-hash field from the new account mirror, and restrict access to profile columns.
+`database/migrations/006_supabase_auth_rls.sql` provisions the Auth-linked profile mirror, backfills matching existing Auth identities, creates the conversation and private-media tables expected by the current ORM, and installs ownership policies. Migrations 007 and 008 remove default grants, remove the obsolete password-hash field from the new account mirror, and restrict access to profile columns. Migration 009 revokes direct RPC execution of the legacy Auth trigger function while leaving its Auth trigger active.
 
 The migration intentionally does not drop or rename legacy tables and does not modify APFU tables `perfis` or `pedidos_senha`, nor their policies/functions.
 
-Migrations 006, 007 and 008 are recorded in the live Supabase migration history. Verification confirmed RLS enabled on all 20 CRIZA tables, no `anon`/`PUBLIC` table grants on the new auth-owned tables, column-only access to `user_accounts` and `users`, and the Supabase Auth trigger provisioning the existing Auth identity. The previous live schema had no Alembic migration history. Do not run the old SQL migrations or Alembic chain blindly; reconcile the baseline first.
+Migrations 006, 007, 008 and 009 are recorded in the live Supabase migration history. Verification confirmed RLS enabled on all 20 CRIZA tables, no `anon`/`PUBLIC` table grants on the new auth-owned tables, column-only access to `user_accounts` and `users`, and the Supabase Auth trigger provisioning the existing Auth identity. The previous live schema had no Alembic migration history. Do not run the old SQL migrations or Alembic chain blindly; reconcile the baseline first.
 
 ## 4. Required environment configuration
 

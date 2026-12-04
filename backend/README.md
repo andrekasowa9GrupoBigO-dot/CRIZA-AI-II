@@ -104,7 +104,7 @@ Após validação, o servidor envia `authenticated` e aceita mensagens de chat. 
 
 ## Validação e limitações conhecidas
 
-A CI executa instalação de dependências, compilação Python, pytest, testes frontend e build Vite. A aprovação da CI não substitui a validação de integração com PostgreSQL/pgvector, Gemini e armazenamento privado reais.
+A CI executa instalação de dependências, compilação Python, pytest, testes frontend e build Vite. O job backend inicia PostgreSQL com pgvector, aplica as migrações SQL históricas e as revisões Alembic até head, e executa um teste de integração de isolamento de documentos entre dois utilizadores. A aprovação da CI não substitui a validação com credenciais Gemini reais, armazenamento privado externo e ambiente de produção.
 
 A migração do Express só pode ser encerrada depois de:
 1. Confirmar que todos os consumidores frontend usam contratos FastAPI.

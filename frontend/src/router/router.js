@@ -2,6 +2,7 @@ import { routes, routeAliases } from './routes.js';
 import { renderMainLayout } from '../layouts/MainLayout/index.js';
 import { renderAuthLayout } from '../layouts/AuthLayout/index.js';
 import { getCurrentUser } from '../services/api/authService.js';
+import { authStore } from '../stores/auth/authStore.js';
 
 export class NativeRouter {
   constructor(rootElement) {
@@ -42,7 +43,8 @@ export class NativeRouter {
     const path = this.normalizePath(pathname);
     if (path !== pathname) history.replaceState({}, '', path);
 
-    const user = getCurrentUser();
+    const storedUser = getCurrentUser();
+    const user = authStore.getState().isAuthenticated ? storedUser : null;
     const authPaths = ['/auth', '/login', '/register'];
     const isPublicPath = path === '/' || path === '/landing' || authPaths.includes(path);
 

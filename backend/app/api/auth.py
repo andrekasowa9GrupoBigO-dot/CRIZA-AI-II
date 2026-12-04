@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import AuthSession, UserAccount
 from app.db.session import get_db
 from app.schemas import (
+    EmailStr,
     AuthSessionResponse, LoginRequest, OkResponse, OnboardingEnvelope,
     OnboardingUpdate, OnboardingUpdateResponse, ProfileEnvelope,
     ProfileUpdate, ProfilesEnvelope, RegisterRequest, UserEnvelope,

@@ -75,6 +75,20 @@ AFTER INSERT OR UPDATE OF email, raw_user_meta_data, raw_app_meta_data
 ON auth.users
 FOR EACH ROW EXECUTE FUNCTION public.sync_criza_auth_user();
 
+-- Create a matching legacy CRIZA user row for identities that predate this trigger.
+INSERT INTO public.users (id, email, display_name, auth_user_id)
+SELECT
+    au.id,
+    COALESCE(au.email, ''),
+    COALESCE(NULLIF(trim(au.raw_user_meta_data ->> 'full_name'), ''), NULLIF(trim(au.raw_user_meta_data ->> 'name'), ''), split_part(COALESCE(au.email, ''), '@', 1), 'Estudante'),
+    au.id
+FROM auth.users AS au
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.users AS u
+    WHERE lower(trim(u.email)) = lower(trim(COALESCE(au.email, '')))
+)
+ON CONFLICT (id) DO NOTHING;
+
 -- Backfill identities already present in Supabase Auth.
 INSERT INTO public.user_accounts (id, email, name, provider)
 SELECT

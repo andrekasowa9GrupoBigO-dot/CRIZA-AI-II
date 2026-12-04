@@ -100,3 +100,129 @@ class AuthSession(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+class ClinicalCase(Base):
+    """Stable editorial identity; clinical content lives in immutable versions."""
+    __tablename__ = "clinical_case_catalog"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_clinical_case_catalog_code"),
+        Index("ix_clinical_case_catalog_specialty_status", "specialty", "publication_status"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    legacy_case_id: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    specialty: Mapped[str] = mapped_column(String(120), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(40), nullable=False)
+    publication_status: Mapped[str] = mapped_column(String(20), nullable=False, default="published", server_default="published")
+    current_version_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class ClinicalCaseVersion(Base):
+    """Immutable content-addressed snapshot of one clinical case."""
+    __tablename__ = "clinical_case_versions"
+    __table_args__ = (
+        UniqueConstraint("case_id", "version_number", name="uq_clinical_case_versions_case_version"),
+        UniqueConstraint("case_id", "content_sha256", name="uq_clinical_case_versions_case_hash"),
+        CheckConstraint("version_number >= 1", name="ck_clinical_case_versions_version_positive"),
+        CheckConstraint("char_length(content_sha256) = 64", name="ck_clinical_case_versions_hash_length"),
+        Index("ix_clinical_case_versions_case_created", "case_id", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    case_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_case_catalog.id", ondelete="RESTRICT"), nullable=False)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    content: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    weights: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ClinicalSession(Base):
+    """Private student session pinned to an immutable case version."""
+    __tablename__ = "clinical_student_sessions"
+    __table_args__ = (
+        CheckConstraint("mode IN ('study', 'simulation', 'challenge')", name="ck_clinical_student_sessions_mode"),
+        CheckConstraint("status IN ('active', 'completed', 'abandoned')", name="ck_clinical_student_sessions_status"),
+        CheckConstraint("current_stage >= 0 AND current_stage <= 8", name="ck_clinical_student_sessions_stage"),
+        CheckConstraint("unlocked_stage >= 0 AND unlocked_stage <= 8", name="ck_clinical_student_sessions_unlocked_stage"),
+        Index("ix_clinical_student_sessions_owner_created", "owner_user_id", "created_at"),
+        Index("ix_clinical_student_sessions_case_version", "case_version_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("user_accounts.id", ondelete="CASCADE"), nullable=False)
+    case_version_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_case_versions.id", ondelete="RESTRICT"), nullable=False)
+    mode: Mapped[str] = mapped_column(String(20), nullable=False, default="simulation", server_default="simulation")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active", server_default="active")
+    current_stage: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    unlocked_stage: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class ClinicalResponse(Base):
+    __tablename__ = "clinical_student_responses"
+    __table_args__ = (
+        UniqueConstraint("session_id", "stage_key", name="uq_clinical_student_responses_session_stage"),
+        Index("ix_clinical_student_responses_session", "session_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_student_sessions.id", ondelete="CASCADE"), nullable=False)
+    stage_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    response: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class ClinicalExamOrder(Base):
+    __tablename__ = "clinical_student_exam_orders"
+    __table_args__ = (
+        UniqueConstraint("session_id", "exam_legacy_id", name="uq_clinical_exam_orders_session_exam"),
+        Index("ix_clinical_student_exam_orders_session", "session_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_student_sessions.id", ondelete="CASCADE"), nullable=False)
+    exam_legacy_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    exam_snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    ordered_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ClinicalAssessment(Base):
+    __tablename__ = "clinical_student_assessments"
+    __table_args__ = (
+        UniqueConstraint("session_id", name="uq_clinical_student_assessments_session"),
+        CheckConstraint("score >= 0 AND score <= 100", name="ck_clinical_student_assessments_score"),
+        Index("ix_clinical_student_assessments_owner_created", "owner_user_id", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_student_sessions.id", ondelete="CASCADE"), nullable=False)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("user_accounts.id", ondelete="CASCADE"), nullable=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    pillar_scores: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    evidence: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ClinicalFeedback(Base):
+    __tablename__ = "clinical_student_feedback"
+    __table_args__ = (UniqueConstraint("assessment_id", name="uq_clinical_student_feedback_assessment"),)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    assessment_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_student_assessments.id", ondelete="CASCADE"), nullable=False)
+    narrative: Mapped[str] = mapped_column(Text, nullable=False)
+    recommendations: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ClinicalBookmark(Base):
+    __tablename__ = "clinical_student_bookmarks"
+    __table_args__ = (
+        UniqueConstraint("owner_user_id", "case_id", name="uq_clinical_student_bookmarks_owner_case"),
+        Index("ix_clinical_student_bookmarks_owner", "owner_user_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    owner_user_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("user_accounts.id", ondelete="CASCADE"), nullable=False)
+    case_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_case_catalog.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

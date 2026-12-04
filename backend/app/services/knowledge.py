@@ -91,7 +91,8 @@ async def embed_text(text: str, *, task_type: str) -> list[float]:
     return (await embed_texts([text], task_type=task_type))[0]
 
 async def ingest_document(
-    db: AsyncSession, *, filename: str, content: bytes, category: str = "Clínica"
+    db: AsyncSession, *, filename: str, content: bytes, category: str = "Clínica",
+    title: str | None = None,
 ) -> dict[str, Any]:
     if len(content) > settings.knowledge_max_file_bytes:
         raise KnowledgeServiceError("O ficheiro excede o limite de 15 MB.")
@@ -101,7 +102,7 @@ async def ingest_document(
         raise KnowledgeServiceError("Não foi possível dividir o documento em segmentos.")
 
     document = KnowledgeDocument(
-        title=filename.rsplit(".", 1)[0],
+        title=(title or filename.rsplit(".", 1)[0]).strip() or filename,
         category=category,
         filename=filename,
         mime_type="application/pdf" if filename.lower().endswith(".pdf") else "text/plain",

@@ -55,7 +55,7 @@ No ambiente do backend:
 ```env
 GEMINI_API_KEY=...
 GEMINI_MODEL=gemini-2.5-flash
-GEMINI_TTS_MODEL=gemini-2.5-flash-preview-tts
+GEMINI_TTS_MODEL=gemini-2.5-flash-tts
 ```
 
 Não colocar chaves no frontend nem no repositório. O endpoint de estado informa apenas se a chave está configurada.

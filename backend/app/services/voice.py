@@ -15,7 +15,6 @@ SUPPORTED_AUDIO_TYPES = {
 }
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 MAX_TTS_CHARACTERS = 5000
-TTS_MODEL_DEFAULT = "gemini-2.5-flash-preview-tts"
 
 
 class VoiceProviderUnavailable(RuntimeError):
@@ -86,7 +85,7 @@ def _pcm_to_wav(pcm: bytes, sample_rate: int = 24000) -> bytes:
     return output.getvalue()
 
 
-def _synthesize_sync(text: str, voice_name: str) -> bytes:
+def _synthesize_sync(text: str, voice_name: str, language: str) -> bytes:
     client = _client()
     response = client.models.generate_content(
         model=settings.gemini_tts_model,
@@ -94,6 +93,7 @@ def _synthesize_sync(text: str, voice_name: str) -> bytes:
         config=types.GenerateContentConfig(
             response_modalities=["AUDIO"],
             speech_config=types.SpeechConfig(
+                language_code=language,
                 voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(
                         voice_name=voice_name
@@ -112,10 +112,10 @@ def _synthesize_sync(text: str, voice_name: str) -> bytes:
     raise RuntimeError("O fornecedor não devolveu áudio sintetizado.")
 
 
-async def synthesize_speech(text: str, voice_name: str = "Kore") -> bytes:
+async def synthesize_speech(text: str, voice_name: str = "Kore", language: str = "pt-PT") -> bytes:
     clean_text = text.strip()
     if not clean_text:
         raise ValueError("O texto para síntese não pode estar vazio.")
     if len(clean_text) > MAX_TTS_CHARACTERS:
         raise ValueError("O texto excede o limite de 5000 caracteres.")
-    return await asyncio.to_thread(_synthesize_sync, clean_text, voice_name)
+    return await asyncio.to_thread(_synthesize_sync, clean_text, voice_name, language)

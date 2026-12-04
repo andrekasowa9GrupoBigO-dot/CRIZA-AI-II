@@ -13,7 +13,9 @@ class ClinicalCaseCard(BaseModel):
     specialty: str
     difficulty: str
     estimatedMinutes: int
+    challengeMinutes: int = 20
     summary: str
+    weights: dict = Field(default_factory=dict)
     bookmarked: bool = False
     status: str = "new"
     activeSessionId: str | None = None

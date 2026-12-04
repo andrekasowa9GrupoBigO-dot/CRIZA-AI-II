@@ -68,3 +68,23 @@ class ClinicalSessionEnvelope(BaseModel):
 
 class ClinicalSessionsEnvelope(BaseModel):
     sessions: list[dict]
+
+
+class ClinicalInvestigationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    type: Literal["anamnesis", "physical", "vitals", "question"]
+    category: str | None = Field(default=None, max_length=80)
+    maneuver: str | None = Field(default=None, max_length=80)
+    question: str | None = Field(default=None, max_length=1000)
+
+
+class ClinicalFinalizeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    responses: dict = Field(default_factory=dict)
+    timerRemainingSeconds: int | None = Field(default=None, ge=0, le=86400)
+
+
+class ClinicalTutorRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message: str = Field(min_length=1, max_length=4000)
+    target_agent: str | None = Field(default=None, max_length=80)

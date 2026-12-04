@@ -51,7 +51,7 @@ def test_openapi_documents_request_schemas_and_bearer_requirements():
     assert search["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/KnowledgeSearchRequest")
 
     # Authenticated operations expose the HTTP bearer/header contract in OpenAPI.
-    assert any("authorization" in str(parameter).lower() for parameter in ask.get("parameters", [])) or "security" in ask
+    assert any(parameter.get("name", "").lower() == "authorization" for parameter in ask.get("parameters", []))
     assert schema["components"]["schemas"]["AgentAskRequest"]["properties"]["query"]["maxLength"] == 20000
     assert schema["components"]["schemas"]["KnowledgeSearchRequest"]["properties"]["top_k"]["maximum"] == 10
 
@@ -81,3 +81,17 @@ def test_public_health_and_agent_catalog_match_declared_contracts():
     assert agents.status_code == 200
     assert len(agents.json()) >= 1
     assert set(agents.json()[0]) == {"id", "name", "specialty", "description", "status", "mvp"}
+
+
+def test_http_errors_keep_fastapi_detail_envelope_for_compatibility():
+    client = TestClient(app)
+
+    unauthenticated = client.get("/api/auth/me")
+    assert unauthenticated.status_code == 401
+    assert set(unauthenticated.json()) == {"detail"}
+    assert isinstance(unauthenticated.json()["detail"], str)
+
+    invalid_request = client.post("/api/knowledge/search", json={"query": "x", "top_k": 99})
+    assert invalid_request.status_code == 422
+    assert set(invalid_request.json()) == {"detail"}
+    assert isinstance(invalid_request.json()["detail"], list)

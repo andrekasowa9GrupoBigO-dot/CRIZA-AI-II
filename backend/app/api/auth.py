@@ -5,12 +5,16 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
+import httpx
+import jwt
+from jwt import PyJWK
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import AuthSession, UserAccount
 from app.db.session import get_db
+from app.core.config import settings
 from app.schemas import (
     EmailStr,
     AuthSessionResponse, LoginRequest, OkResponse, OnboardingEnvelope,
@@ -47,19 +51,102 @@ def _public_user(user: UserAccount) -> dict:
     return {"id": str(user.id), "email": user.email, "name": user.name, "provider": user.provider, "avatarUrl": user.avatar_url or "", "onboarding": user.onboarding or {}}
 
 
+_SUPABASE_JWKS_CACHE: dict | None = None
+
+async def _get_supabase_jwks() -> dict:
+    global _SUPABASE_JWKS_CACHE
+    if _SUPABASE_JWKS_CACHE is not None:
+        return _SUPABASE_JWKS_CACHE
+    if not settings.supabase_url:
+        raise HTTPException(status_code=503, detail="A autenticação Supabase não está configurada.")
+    url = settings.supabase_url.rstrip("/") + "/auth/v1/.well-known/jwks.json"
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            response = await client.get(url)
+            response.raise_for_status()
+            _SUPABASE_JWKS_CACHE = response.json()
+            return _SUPABASE_JWKS_CACHE
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Não foi possível validar a autenticação.") from exc
+
+
+async def _verify_supabase_token(token: str) -> dict:
+    try:
+        header = jwt.get_unverified_header(token)
+        kid = header.get("kid")
+        if not kid or header.get("alg") not in {"ES256", "RS256"}:
+            raise HTTPException(status_code=401, detail="Token de autenticação inválido.")
+        jwks = await _get_supabase_jwks()
+        key_data = next((item for item in jwks.get("keys", []) if item.get("kid") == kid), None)
+        if not key_data:
+            global _SUPABASE_JWKS_CACHE
+            _SUPABASE_JWKS_CACHE = None
+            jwks = await _get_supabase_jwks()
+            key_data = next((item for item in jwks.get("keys", []) if item.get("kid") == kid), None)
+        if not key_data:
+            raise HTTPException(status_code=401, detail="Chave de assinatura do token desconhecida.")
+        claims = jwt.decode(
+            token,
+            PyJWK.from_dict(key_data).key,
+            algorithms=[header["alg"]],
+            audience="authenticated",
+            issuer=settings.supabase_url.rstrip("/") + "/auth/v1",
+            options={"require": ["exp", "iat", "sub", "iss", "aud"]},
+        )
+        if not claims.get("email") or claims.get("email_verified") is not True:
+            raise HTTPException(status_code=403, detail="Confirme o seu endereço de e-mail para continuar.")
+        return claims
+    except HTTPException:
+        raise
+    except jwt.PyJWTError as exc:
+        raise HTTPException(status_code=401, detail="Token de autenticação inválido ou expirado.") from exc
+
+
 async def current_user(authorization: str | None = Header(default=None), db: AsyncSession = Depends(get_db)) -> UserAccount:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=401, detail="Autenticação necessária.")
     token = authorization.split(" ", 1)[1].strip()
     if len(token) < 32:
         raise HTTPException(status_code=401, detail="Sessão inválida.")
+
+    # Preserve validation of sessions issued before the Supabase migration.
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     result = await db.execute(select(AuthSession, UserAccount).join(UserAccount, UserAccount.id == AuthSession.user_id).where(AuthSession.token_hash == token_hash, AuthSession.expires_at > datetime.now(timezone.utc)))
     pair = result.first()
-    if not pair:
-        raise HTTPException(status_code=401, detail="Sessão expirada ou inválida.")
-    return pair[1]
+    if pair:
+        return pair[1]
 
+    claims = await _verify_supabase_token(token)
+    try:
+        supabase_user_id = UUID(str(claims["sub"]))
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=401, detail="Identidade Supabase inválida.") from exc
+
+    result = await db.execute(select(UserAccount).where(UserAccount.id == supabase_user_id))
+    user = result.scalar_one_or_none()
+    if user:
+        return user
+
+    email = str(claims["email"]).strip().lower()
+    result = await db.execute(select(UserAccount).where(UserAccount.email == email))
+    user = result.scalar_one_or_none()
+    if user:
+        return user
+
+    metadata = claims.get("user_metadata") or {}
+    name = str(metadata.get("full_name") or metadata.get("name") or email.split("@")[0])[:200]
+    user = UserAccount(id=supabase_user_id, email=email, name=name, password_hash=None, provider="supabase", avatar_url=str(metadata.get("avatar_url") or ""), onboarding={})
+    db.add(user)
+    try:
+        await db.commit()
+        await db.refresh(user)
+    except IntegrityError as exc:
+        await db.rollback()
+        result = await db.execute(select(UserAccount).where(UserAccount.email == email))
+        user = result.scalar_one_or_none()
+        if not user:
+            raise HTTPException(status_code=409, detail="Não foi possível associar a conta ao perfil CRIZA.") from exc
+    return user
 
 async def _issue_session(user: UserAccount, db: AsyncSession) -> dict:
     token = secrets.token_urlsafe(48)

@@ -151,8 +151,8 @@ O documento [Arquitectura-alvo](docs/architecture/TARGET_ARCHITECTURE.md) é a r
 - O frontend deve consumir os contratos da API FastAPI.
 - As chamadas aos modelos devem passar pelo Model Gateway.
 - A lógica de agentes deve permanecer nos módulos de orquestração/agentes.
-- O Express deve ser mantido apenas para compatibilidade temporária, salvo alterações indispensáveis à migração.
-- Não remover serviços legados antes de migrar e verificar as rotas, dados e integrações correspondentes.
+- O Express foi removido da aplicação principal; o FastAPI é a única API HTTP do CRIZA AI.
+- Não reintroduzir um segundo backend HTTP em Node/Express.
 
 ---
 
@@ -232,7 +232,7 @@ O frontend está organizado como workspace npm em `frontend/`. O projecto utiliz
 
 ### 5.4 Implementação legada
 
-Node.js e Express continuam no repositório para manter compatibilidade com funcionalidades existentes. Esta presença não altera a direcção arquitectural: novas funcionalidades de domínio devem ser implementadas no backend FastAPI.
+O FastAPI é o único backend principal e concentra autenticação, agentes, RAG, casos clínicos, voz, multimodalidade, roteiros 3D e WebSocket.
 
 ---
 
@@ -260,8 +260,8 @@ CRIZA-AI-II/
 │   ├── .env.example
 │   └── README.md
 │
-├── server.js                   # Entrada do servidor legado
-├── server/                     # Serviços Node.js/Express legados
+├── backend/run.py              # Entrypoint de produção com PORT configurável
+├── package.json                # Scripts de desenvolvimento, build e execução
 │
 ├── infrastructure/
 │   └── docker/
@@ -399,11 +399,11 @@ Os comandos seguintes são executados na raiz do repositório.
 |---|---|
 | `npm run dev:frontend` | Inicia o servidor de desenvolvimento Vite. |
 | `npm run dev:backend` | Inicia a API FastAPI em `127.0.0.1:8000`. |
-| `npm run dev:legacy` | Inicia o servidor Express legado. |
+
 | `npm run build` | Compila o frontend para distribuição. |
 | `npm run backend:test` | Executa os testes Python com pytest. |
 | `npm run lint` | Verifica a sintaxe do backend e compila o frontend. |
-| `npm run dev` | Inicia o frontend Vite. |\n| `npm start` | Inicia o backend FastAPI (produção). |
+| `npm run dev` | Inicia o frontend Vite. |
 
 ### 9.1 Iniciar frontend e backend
 

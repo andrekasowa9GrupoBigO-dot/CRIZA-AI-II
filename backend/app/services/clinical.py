@@ -166,7 +166,7 @@ async def create_session(db: AsyncSession, user: UserAccount, payload) -> dict:
             return await session_details(db, user, active.id)
     session = ClinicalSession(
         owner_user_id=user.id, case_version_id=version.id, mode=payload.mode,
-        status="active", current_stage=0, unlocked_stage=8 if payload.mode == "study" else 0,
+        status="active", current_stage=1, unlocked_stage=8 if payload.mode == "study" else 1,
     )
     db.add(session)
     await db.commit()
@@ -209,22 +209,29 @@ async def save_stage(db: AsyncSession, user: UserAccount, session_id: UUID, payl
     session = await _owned_session(db, user, session_id)
     if session.status != "active":
         raise HTTPException(status_code=409, detail="A sessão não está activa.")
-    if payload.stage > session.unlocked_stage + 1:
-        raise HTTPException(status_code=409, detail="A etapa solicitada ainda não foi desbloqueada.")
-    session.current_stage = payload.stage
-    session.unlocked_stage = max(session.unlocked_stage, payload.stage)
-    key = f"stage_{payload.stage}"
-    result = await db.execute(select(ClinicalResponse).where(
-        ClinicalResponse.session_id == session.id, ClinicalResponse.stage_key == key
-    ))
-    record = result.scalar_one_or_none()
-    if record:
-        record.response = payload.responses
-    else:
-        db.add(ClinicalResponse(session_id=session.id, stage_key=key, response=payload.responses))
+    if payload.responses:
+        result = await db.execute(select(ClinicalResponse).where(
+            ClinicalResponse.session_id == session.id, ClinicalResponse.stage_key == "responses"
+        ))
+        record = result.scalar_one_or_none()
+        if record:
+            record.response = {**(record.response or {}), **payload.responses}
+        else:
+            db.add(ClinicalResponse(session_id=session.id, stage_key="responses", response=payload.responses))
+    if payload.timerRemainingSeconds is not None and session.mode == "challenge":
+        session.timer_remaining_seconds = payload.timerRemainingSeconds
+    if payload.timerPaused is not None and session.mode == "challenge":
+        session.timer_paused = payload.timerPaused
+    if payload.nextStage is not None:
+        if session.mode == "study":
+            session.current_stage = payload.nextStage
+        else:
+            max_allowed = min(7, max(session.unlocked_stage or 1, session.current_stage) + 1)
+            if payload.nextStage <= max_allowed:
+                session.current_stage = payload.nextStage
+                session.unlocked_stage = max(session.unlocked_stage or 1, payload.nextStage)
     await db.commit()
     return await session_details(db, user, session.id)
-
 
 async def order_exam(db: AsyncSession, user: UserAccount, session_id: UUID, exam_id: str) -> dict:
     session = await _owned_session(db, user, session_id)
@@ -244,7 +251,7 @@ async def order_exam(db: AsyncSession, user: UserAccount, session_id: UUID, exam
         order = ClinicalExamOrder(session_id=session.id, exam_legacy_id=exam_id, exam_snapshot=exam)
         db.add(order)
         await db.commit()
-    return {"exam": {key: exam.get(key) for key in ("id", "name", "category", "purpose", "cost", "result", "referenceValue", "altered")}}
+    return await session_details(db, user, session.id)
 
 
 async def toggle_bookmark(db: AsyncSession, user: UserAccount, case_id: str) -> dict:

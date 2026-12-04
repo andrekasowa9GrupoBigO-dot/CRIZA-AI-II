@@ -7,7 +7,7 @@ const RULES = [
   { id: 'joints', groups: ['skeletal'], pattern: /joint|articulation|condyle|synov|capsule|meniscus|bursa/i },
   { id: 'lymphatic', groups: ['cardiovascular', 'visceral'], pattern: /lymph|lymphatic|node|nodule|thymus|spleen|splenic|baço/i },
   { id: 'endocrine', groups: ['visceral', 'nervous'], pattern: /thyroid|parathyroid|adrenal|suprarenal|pituitary|hypophysis|pineal|endocrine|islet of langerhans|pancreatic islet/i },
-  { id: 'reproductive', groups: ['visceral'], pattern: /testis|testicle|epididym|prostat|seminal|penis|scrot|ovary|ovarian|vagin|vulva|clitoris|fallopian|uterine tube|reproductive|labium|labia/i },
+  { id: 'reproductive', groups: ['visceral'], pattern: /testis|testicle|epididym|prostat|seminal|penis|scrot|ovary|ovarian|uter|cervix|endometrium|myometrium|vagin|vulva|clitoris|fallopian|reproductive|labium|labia/i },
   { id: 'urinary', groups: ['visceral'], pattern: /kidney|renal|ureter|urinary|urethra|nephro/i },
   { id: 'respiratory', groups: ['visceral'], pattern: /lung|pulmon|bronch|trache|laryn|pharyn|respiratory|pleura|alveol|diaphragm/i },
   { id: 'digestive', groups: ['visceral'], pattern: /liver|hepat|gall.?bladder|stomach|gaster|intestin|duodenum|jejunum|ileum|colon|rectum|pancreas|esophag|appendix|cecum|biliary/i },

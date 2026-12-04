@@ -43,16 +43,22 @@ def _apply_transaction_security_context(session, transaction, connection):
     )
 
 
+def _configure_session_security(session: AsyncSession, role: str) -> None:
+    supabase_configured = bool(settings.supabase_url and settings.supabase_anon_key)
+    if not supabase_configured and settings.environment.lower() not in {"development", "test"}:
+        raise RuntimeError("Supabase Auth/RLS é obrigatório fora do ambiente de desenvolvimento.")
+    session.sync_session.info["criza_rls_enabled"] = supabase_configured
+    session.sync_session.info["criza_db_role"] = role
+
+
 async def get_db() -> AsyncIterator[AsyncSession]:
     async with AsyncSessionLocal() as session:
-        session.sync_session.info["criza_rls_enabled"] = True
-        session.sync_session.info["criza_db_role"] = "authenticated"
+        _configure_session_security(session, "authenticated")
         yield session
 
 
 async def get_service_db() -> AsyncIterator[AsyncSession]:
     """Elevated database session reserved for API-key protected internal jobs."""
     async with AsyncSessionLocal() as session:
-        session.sync_session.info["criza_rls_enabled"] = True
-        session.sync_session.info["criza_db_role"] = "service_role"
+        _configure_session_security(session, "service_role")
         yield session

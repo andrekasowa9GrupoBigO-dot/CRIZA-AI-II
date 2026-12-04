@@ -26,11 +26,11 @@ const FILES_BY_GROUP = Object.fromEntries(SUBSYSTEMS.map((s) => [s.id, s.files])
 
 const SYSTEMS = [
   { id: 'skeletal', number: '1', label: 'Esquelético', color: '#e8dec8', icon: '<path d="M8 32a12 12 0 0 1 12-12h4l6-6 6 6h4a12 12 0 0 1 12 12v4H8z"/><path d="M8 36h48v10H8zM16 46l-4 8M48 46l4 8"/>', groups: ['skeletal'], match: null, description: 'O sistema esquelético dá suporte estrutural, protege órgãos e serve de alavanca para o movimento. Inclui ossos axiais e apendiculares.' },
-  { id: 'insertions', number: '2', label: 'Inserções Musculares', color: '#f4c7a1', icon: '<path d="M10 52 38 24l8 8-28 28z"/><path d="M38 24l6-10 12 12-10 6"/><path d="m52 18 6-6"/>', groups: ['skeletal'], match: /tendon|insertion|aponeurosis|fascia|ligament|enthesis/i, description: 'Pontos de fixação dos tendões e ligamentos ao osso. São essenciais para transmitir força e estabilizar as articulações.' },
+  { id: 'insertions', number: '2', label: 'Inserções Musculares', color: '#f4c7a1', icon: '<path d="M10 52 38 24l8 8-28 28z"/><path d="M38 24l6-10 12 12-10 6"/><path d="m52 18 6-6"/>', groups: ['skeletal', 'muscular'], match: /tendon|insertion|aponeurosis|fascia|ligament|enthesis/i, description: 'Pontos de fixação dos tendões e ligamentos ao osso. São essenciais para transmitir força e estabilizar as articulações.' },
   { id: 'joints', number: '3', label: 'Articulações', color: '#7dd3fc', icon: '<circle cx="20" cy="32" r="12"/><circle cx="44" cy="32" r="12"/><path d="M30 26h4v12h-4z"/>', groups: ['skeletal'], match: /joint|articulation|condyle|synov|capsule/i, description: 'Estruturas que unem ossos e permitem movimento controlado, com cápsula, ligamentos e superfícies articulares.' },
   { id: 'muscular', number: '4', label: 'Muscular', color: '#f87171', icon: '<path d="M10 38c8-14 18-18 24-12s8 18 20 12"/><path d="M12 48c10-10 18-8 24-2s12 4 18-2"/>', groups: ['muscular'], match: null, description: 'O sistema muscular permite o movimento, mantém a postura e participa na termogénese e na circulação de retorno.' },
   { id: 'cardiovascular', number: '5', label: 'Cardiovascular', color: '#ef4444', icon: '<path d="M32 54S10 42 10 25a12 12 0 0 1 22-6 12 12 0 0 1 22 6c0 17-22 29-22 29z"/><path d="M14 28h10l5-8 7 16 5-9h9"/>', groups: ['cardiovascular'], match: null, description: 'Coração e vasos responsáveis pelo transporte de sangue, oxigénio e nutrientes para todos os tecidos.' },
-  { id: 'lymphatic', number: '6', label: 'Linfático', color: '#a78bfa', icon: '<circle cx="22" cy="22" r="7"/><circle cx="42" cy="34" r="9"/><circle cx="20" cy="44" r="6"/><path d="M28 26 36 31M26 40l9-4"/>', groups: ['cardiovascular'], match: /lymph|linfa|node|nodule|thymus|spleen|baço/i, description: 'Rede de vasos e nódulos linfáticos que drena fluido intersticial, filtra agentes patogénicos e apoia a imunidade.' },
+  { id: 'lymphatic', number: '6', label: 'Linfático', color: '#a78bfa', icon: '<circle cx="22" cy="22" r="7"/><circle cx="42" cy="34" r="9"/><circle cx="20" cy="44" r="6"/><path d="M28 26 36 31M26 40l9-4"/>', groups: ['cardiovascular', 'visceral'], match: /lymph|linfa|node|nodule|thymus|spleen|baço/i, description: 'Rede de vasos e nódulos linfáticos que drena fluido intersticial, filtra agentes patogénicos e apoia a imunidade.' },
   { id: 'nervous', number: '7', label: 'Nervoso e Sentidos', color: '#facc15', icon: '<path d="M32 8a10 10 0 0 0-10 10 9 9 0 0 0-4 17 9 9 0 0 0 6 13 9 9 0 0 0 16 0 9 9 0 0 0 6-13 9 9 0 0 0-4-17A10 10 0 0 0 32 8z"/><path d="M32 18v28M22 26l8 6M42 26l-8 6"/>', groups: ['nervous'], match: null, description: 'Cérebro, medula e nervos periféricos: coordenação, percepção sensorial e controlo motor integrado.' },
   { id: 'visceral', number: '8', label: 'Visceral', color: '#34d399', icon: '<path d="M18 20h28a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8z"/><path d="M20 28c6 6 18 6 24 0M20 44c6-6 18-6 24 0"/>', groups: ['visceral'], match: null, description: 'Órgãos internos dos sistemas digestivo, respiratório e urogenital, incluindo fígado, pulmões, estômago e rins.' },
   { id: 'regions', number: '9', label: 'Regiões do Corpo', color: '#38bdf8', icon: '<path d="M32 8a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/><path d="M24 22h16l6 14-6 4 4 16H26l4-16-6-4z"/>', groups: [], match: /region|região|cavity|cavidade/i, description: 'Divisões topográficas do corpo e referências anatómicas de superfície usadas para localizar estruturas.' },
@@ -1015,8 +1015,6 @@ export default function render(root) {
       _candidateKeys(mesh.name).forEach((k) => { if (!state.meshByName.has(k)) state.meshByName.set(k, mesh); });
     }
 
-    const EXTERNAL_VISCERAL = /penis|scrotum|testis|testicle|vulva|clitoris|labium|perineum|pudend/i;
-
     function _registerCompleteMesh(mesh) {
       if (!mesh || !mesh.isMesh) return;
       const extras = mesh.userData || {};
@@ -1039,10 +1037,6 @@ export default function render(root) {
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = 0; });
       mesh.visible = state.visibleSystems.has(systemId);
-      if (systemId === 'reproductive' && EXTERNAL_VISCERAL.test(sourceName)) {
-        mesh.userData.externalVisceral = true;
-        mesh.visible = false;
-      }
       state.meshes.push(mesh);
       _candidateKeys(sourceName).forEach((k) => { if (!state.meshByName.has(k)) state.meshByName.set(k, mesh); });
     }
@@ -1234,7 +1228,7 @@ export default function render(root) {
     }
 
     function _isMeshRenderedVisible(mesh) {
-      if (!mesh || !mesh.visible || mesh.userData.externalVisceral) return false;
+      if (!mesh || !mesh.visible) return false;
       let node = mesh.parent;
       while (node) {
         if (node.visible === false) return false;
@@ -1264,7 +1258,7 @@ export default function render(root) {
 
     function _applyVisibility() {
       if (state.mode === 'isolated' && state.selectedMesh) {
-        state.meshes.forEach((mesh) => { mesh.visible = !mesh.userData.externalVisceral && mesh === state.selectedMesh; });
+        state.meshes.forEach((mesh) => { mesh.visible = mesh === state.selectedMesh; });
         needsRender = true;
         return;
       }
@@ -1274,10 +1268,6 @@ export default function render(root) {
         group.visible = SYSTEMS.some((system) => state.visibleSystems.has(system.id) && system.groups.includes(item.id));
       });
       state.meshes.forEach((mesh) => {
-        if (mesh.userData.externalVisceral) {
-          mesh.visible = false;
-          return;
-        }
         const systemId = mesh.userData.systemId;
         if (systemId) {
           mesh.visible = state.visibleSystems.has(systemId);

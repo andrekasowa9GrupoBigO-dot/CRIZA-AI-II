@@ -16,7 +16,7 @@
     "dev:legacy": "node server.js",
     "start:legacy": "NODE_ENV=production node server.js",
     "backend:test": "cd backend && python -m pytest -q",
-    "start:backend": "cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "start:backend": "cd backend && python run.py",
     "backend:check": "cd backend && python -m compileall -q app"
   },
   "dependencies": {

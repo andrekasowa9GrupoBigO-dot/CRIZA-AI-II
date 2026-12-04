@@ -654,6 +654,7 @@ Este quadro é um resumo de orientação e não substitui testes ou inspecção 
 ## 17. Documentação relacionada
 
 - [Arquitectura-alvo do CRIZA AI](docs/architecture/TARGET_ARCHITECTURE.md)
+- [C2 — Integração de voz (STT/TTS)](docs/architecture/C2_VOICE_IMPLEMENTATION.md)
 - [Documentação específica do backend](backend/README.md)
 - [Exemplo de configuração do backend](backend/.env.example)
 - [Configuração Docker dos serviços locais](infrastructure/docker/docker-compose.yml)

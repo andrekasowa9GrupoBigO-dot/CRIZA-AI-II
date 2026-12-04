@@ -1,6 +1,6 @@
 # Supabase Auth and RLS rollout — CRIZA AI
 
-**Status:** application integration committed to the working branch; live migration and end-to-end verification still pending.
+**Status:** Supabase schema migrations 006–008 applied and verified; frontend/backend deployment configuration and end-to-end tests remain pending.
 **Supabase project:** CRIZA (cnesjnpithkndalevtew)
 **Working branch:** security/rls-fastapi-context
 
@@ -25,11 +25,11 @@ Verification confirmed RLS enabled on all 16 tables and no remaining table grant
 
 ## 3. Database migration
 
-`database/migrations/006_supabase_auth_rls.sql` provisions the Auth-linked profile mirror, backfills matching existing Auth identities, creates the conversation and private-media tables expected by the current ORM, and installs ownership policies and least-privilege grants.
+`database/migrations/006_supabase_auth_rls.sql` provisions the Auth-linked profile mirror, backfills matching existing Auth identities, creates the conversation and private-media tables expected by the current ORM, and installs ownership policies. Migrations 007 and 008 remove default grants, remove the obsolete password-hash field from the new account mirror, and restrict access to profile columns.
 
 The migration intentionally does not drop or rename legacy tables and does not modify APFU tables `perfis` or `pedidos_senha`, nor their policies/functions.
 
-**Do not mark this migration applied until its SQL has been reviewed against the live schema.** The previous live schema had no Alembic migration history. Do not run the old SQL migrations or Alembic chain blindly; reconcile the baseline first.
+Migrations 006, 007 and 008 are recorded in the live Supabase migration history. Verification confirmed RLS enabled on all 20 CRIZA tables, no `anon`/`PUBLIC` table grants on the new auth-owned tables, column-only access to `user_accounts` and `users`, and the Supabase Auth trigger provisioning the existing Auth identity. The previous live schema had no Alembic migration history. Do not run the old SQL migrations or Alembic chain blindly; reconcile the baseline first.
 
 ## 4. Required environment configuration
 
@@ -52,7 +52,7 @@ Google OAuth also requires enabling the Google provider in Supabase Auth and con
 Before production use:
 1. Apply migration 006 only after schema preflight and verify every created policy/grant.
 2. Confirm the deployed backend uses the trusted database login and the request transaction hook successfully assumes `authenticated`.
-3. Configure Supabase email confirmation and password policy deliberately.
+3. Configure Supabase email confirmation and password policy deliberately; enable compromised-password protection in Supabase Auth.
 4. Run frontend build and backend tests.
 5. Test registration, email confirmation, login, refresh, logout, invalid/expired tokens and Google OAuth.
 6. Prove user A cannot read or modify user B's profile, conversations, messages, media, memories, progress or integrations.

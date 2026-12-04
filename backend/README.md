@@ -88,3 +88,18 @@ Comandos a partir da raiz do repositório:
 - `npm run backend:test` — testes Python.
 
 Consultar `docs/architecture/TARGET_ARCHITECTURE.md` para o diagrama, responsabilidades e regras de contribuição.
+
+
+## Supabase Auth
+
+A autenticação de utilizadores é fornecida pelo Supabase Auth. O FastAPI continua a gerir os dados de perfil e onboarding na sua base de dados de aplicação e valida os access tokens Supabase através das chaves públicas JWKS do projeto.
+
+### Configuração
+
+- Backend: definir `SUPABASE_URL=https://<project-ref>.supabase.co` no ambiente do serviço.
+- Frontend: copiar `frontend/.env.example` para `frontend/.env` e preencher `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a URL e a chave publishable/anon do mesmo projeto.
+- Nunca colocar chaves secretas ou `service_role` em variáveis `VITE_*`, no frontend ou no repositório.
+- Ativar a confirmação de endereço de e-mail nas definições de Authentication do projeto Supabase.
+- Aplicar as migrações Alembic do backend à base de dados configurada em `DATABASE_URL` antes de testar os endpoints protegidos. A migração `0002_auth_accounts` cria as tabelas locais `user_accounts` e `auth_sessions` utilizadas pelo perfil CRIZA.
+
+O projeto Supabase pode conter tabelas legadas independentes em `public`; esta integração não as altera nem as utiliza diretamente. Não executar migrações de esquema no projeto Supabase até confirmar que ele é também a base de dados configurada em `DATABASE_URL`.

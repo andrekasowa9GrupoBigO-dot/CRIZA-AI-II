@@ -4,7 +4,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +36,7 @@ class AgentFeedbackRequest(BaseModel):
     rating: int = Field(ge=-1, le=1)
     corrected_response: str | None = Field(default=None, max_length=40000)
 
+    @field_validator("rating")
     @classmethod
     def validate_rating(cls, value):
         if value not in (-1, 1):

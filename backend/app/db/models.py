@@ -105,17 +105,18 @@ class ClinicalCase(Base):
     """Stable editorial identity; clinical content lives in immutable versions."""
     __tablename__ = "clinical_case_catalog"
     __table_args__ = (
+        UniqueConstraint("legacy_case_id", name="uq_clinical_case_catalog_legacy_case_id"),
         UniqueConstraint("code", name="uq_clinical_case_catalog_code"),
         Index("ix_clinical_case_catalog_specialty_status", "specialty", "publication_status"),
     )
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    legacy_case_id: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    legacy_case_id: Mapped[str] = mapped_column(String(80), nullable=False)
     code: Mapped[str] = mapped_column(String(40), nullable=False)
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     specialty: Mapped[str] = mapped_column(String(120), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(40), nullable=False)
     publication_status: Mapped[str] = mapped_column(String(20), nullable=False, default="published", server_default="published")
-    current_version_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    current_version_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), ForeignKey("clinical_case_versions.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
 

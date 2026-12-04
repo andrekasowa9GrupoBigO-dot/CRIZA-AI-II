@@ -542,38 +542,23 @@ function applyAuthenticatedSession(payload) {
   return { ...payload, user: normalized, user_id: normalized.id, email: normalized.email, name: normalized.name, access_token: payload.access_token };
 }
 
-export async function registerAccount({ name, email, password }) {
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  if (!cleanEmail) throw new Error('Indique um email válido.');
-  if (String(password || '').length < 10) throw new Error('A palavra-passe deve ter pelo menos 10 caracteres.');
-  const payload = await authRequest('/api/auth/register', {
-    name: String(name || cleanEmail.split('@')[0]).trim(),
-    email: cleanEmail,
-    password: String(password),
-    provider: 'local',
-  });
-  return applyAuthenticatedSession(payload);
+export async function registerAccount(data) {
+  const service = await import('./supabaseAuthService.js');
+  return service.registerAccount(data);
 }
 
-export async function loginAccount({ email, password }) {
-  const payload = await authRequest('/api/auth/login', {
-    email: String(email || '').trim().toLowerCase(),
-    password: String(password || ''),
-  });
-  return applyAuthenticatedSession(payload);
+export async function loginAccount(data) {
+  const service = await import('./supabaseAuthService.js');
+  return service.loginAccount(data);
 }
 
 export async function loginWithGoogleSimulated() {
-  throw new Error('A autenticação Google ainda não está integrada. Utilize email e palavra-passe.');
+  const service = await import('./supabaseAuthService.js');
+  return service.loginWithGoogleSimulated();
 }
 
-export async function register(data) {
-  return registerAccount(data);
-}
-
-export async function login(data) {
-  return loginAccount(data);
-}
+export async function register(data) { return registerAccount(data); }
+export async function login(data) { return loginAccount(data); }
 
 export async function getAuthProfiles() {
   const payload = await authRequest('/api/auth/profiles', null, 'GET');
@@ -586,11 +571,6 @@ export async function getCurrentUserProfile() {
 }
 
 export async function logout() {
-  try {
-    if (authStore.getState().accessToken) await authRequest('/api/auth/logout');
-  } finally {
-    authStore.clearSession();
-    try { localStorage.removeItem(CURRENT_USER_KEY); } catch (_) {}
-    window.dispatchEvent(new CustomEvent('criza:user-changed'));
-  }
+  const service = await import('./supabaseAuthService.js');
+  return service.logout();
 }

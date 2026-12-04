@@ -1,4 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.agents import router as agents_router, chat_router
 from app.api.conversations import router as conversations_router
@@ -33,6 +37,18 @@ async def health():
     return {"status": "ok", "service": "criza-api", "environment": settings.environment}
 
 
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
 @app.get("/", include_in_schema=False)
 async def root():
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
     return {"name": settings.app_name, "docs": "/docs", "health": "/health"}
+
+
+# Serve the built Vite application only when a production build is present.
+# API and WebSocket routes are registered above this catch-all mount.
+if (FRONTEND_DIST / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")

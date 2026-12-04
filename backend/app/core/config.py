@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     knowledge_max_file_bytes: int = 15728640
     ai_provider: str = "gemini"
     database_url: str = "postgresql+asyncpg://criza:criza_dev@localhost:5432/criza"
+    supabase_url: str = ""
+    supabase_publishable_key: str = ""
     redis_url: str = "redis://localhost:6379/0"
     object_storage_endpoint: str = ""
     object_storage_bucket: str = "criza-files"

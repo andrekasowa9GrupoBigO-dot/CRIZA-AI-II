@@ -1,5 +1,6 @@
 import { API_BASE_URL } from '../../config/env.js';
 import { authStore } from '../../stores/auth/authStore.js';
+import { requireSupabase } from './supabaseClient.js';
 
 const USERS_DB_KEY = 'criza_users_db';
 const CURRENT_USER_KEY = 'criza_current_user';
@@ -515,12 +516,13 @@ export function updateUserProfile(patch = {}, { syncRemote = true } = {}) {
   return next;
 }
 
-async function authRequest(path, payload = null, method = 'POST') {
+async function apiRequest(path, method = 'GET', payload = null) {
+  const token = authStore.getState().accessToken;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
-      'Content-Type': 'application/json',
-      ...(authStore.getState().accessToken ? { Authorization: `Bearer ${authStore.getState().accessToken}` } : {}),
+      ...(payload ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...(payload ? { body: JSON.stringify(payload) } : {}),
   });
@@ -529,68 +531,144 @@ async function authRequest(path, payload = null, method = 'POST') {
   return data;
 }
 
-function applyAuthenticatedSession(payload) {
-  const user = payload?.user;
-  if (!payload?.access_token || !user?.id) throw new Error('Resposta de autenticação inválida.');
-  const normalized = withOnboarding(user);
-  syncDbUser(normalized);
-  setCurrentUser(normalized);
+function normalizeSupabaseUser(user, onboarding = {}) {
+  const metadata = user?.user_metadata || {};
+  return {
+    id: String(user.id),
+    email: user.email || '',
+    name: metadata.full_name || metadata.name || user.email?.split('@')[0] || 'Estudante',
+    provider: 'supabase',
+    avatarUrl: metadata.avatar_url || '',
+    onboarding,
+  };
+}
+
+async function activateSupabaseSession(session) {
+  if (!session?.access_token || !session?.user?.id) {
+    throw new Error('A sessão devolvida pelo Supabase é inválida.');
+  }
+
   authStore.setSession({
-    accessToken: payload.access_token,
-    user: { id: normalized.id, email: normalized.email, name: normalized.name, avatarUrl: normalized.avatarUrl || '' },
+    accessToken: session.access_token,
+    user: normalizeSupabaseUser(session.user),
   });
-  return { ...payload, user: normalized, user_id: normalized.id, email: normalized.email, name: normalized.name, access_token: payload.access_token };
+
+  const payload = await apiRequest('/api/auth/me');
+  const user = withOnboarding(payload.user || normalizeSupabaseUser(session.user));
+  syncDbUser(user);
+  setCurrentUser(user);
+  authStore.setSession({
+    accessToken: session.access_token,
+    user: { id: user.id, email: user.email, name: user.name, avatarUrl: user.avatarUrl || '' },
+  });
+
+  return { access_token: session.access_token, user_id: user.id, email: user.email, name: user.name, user };
 }
 
 export async function registerAccount({ name, email, password }) {
+  const client = requireSupabase();
   const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanName = String(name || '').trim();
   if (!cleanEmail) throw new Error('Indique um email válido.');
+  if (!cleanName) throw new Error('Indique o seu nome completo.');
   if (String(password || '').length < 10) throw new Error('A palavra-passe deve ter pelo menos 10 caracteres.');
-  const payload = await authRequest('/api/auth/register', {
-    name: String(name || cleanEmail.split('@')[0]).trim(),
+
+  const { data, error } = await client.auth.signUp({
     email: cleanEmail,
     password: String(password),
-    provider: 'local',
+    options: { data: { full_name: cleanName } },
   });
-  return applyAuthenticatedSession(payload);
+  if (error) throw new Error(error.message || 'Não foi possível criar a conta.');
+  if (!data.session) return { requiresEmailConfirmation: true, email: cleanEmail };
+  return activateSupabaseSession(data.session);
 }
 
 export async function loginAccount({ email, password }) {
-  const payload = await authRequest('/api/auth/login', {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signInWithPassword({
     email: String(email || '').trim().toLowerCase(),
     password: String(password || ''),
   });
-  return applyAuthenticatedSession(payload);
+  if (error) throw new Error(error.message || 'Credenciais inválidas.');
+  return activateSupabaseSession(data.session);
 }
 
 export async function loginWithGoogleSimulated() {
-  throw new Error('A autenticação Google ainda não está integrada. Utilize email e palavra-passe.');
+  throw new Error('A autenticação Google está temporariamente desativada.');
 }
 
-export async function register(data) {
-  return registerAccount(data);
+export async function initializeSupabaseSession() {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  if (data.session) return activateSupabaseSession(data.session);
+  authStore.clearSession();
+  return null;
 }
 
-export async function login(data) {
-  return loginAccount(data);
+export async function requestPasswordReset(email) {
+  const client = requireSupabase();
+  const redirectTo = `${window.location.origin}/reset-password`;
+  const { error } = await client.auth.resetPasswordForEmail(String(email || '').trim().toLowerCase(), { redirectTo });
+  if (error) throw new Error(error.message || 'Não foi possível solicitar a recuperação.');
+  return { ok: true };
 }
+
+export async function updateRecoveredPassword(password) {
+  const client = requireSupabase();
+  if (String(password || '').length < 10) throw new Error('A palavra-passe deve ter pelo menos 10 caracteres.');
+  const { error } = await client.auth.updateUser({ password: String(password) });
+  if (error) throw new Error(error.message || 'Não foi possível atualizar a palavra-passe.');
+  return { ok: true };
+}
+
+export async function register(data) { return registerAccount(data); }
+export async function login(data) { return loginAccount(data); }
 
 export async function getAuthProfiles() {
-  const payload = await authRequest('/api/auth/profiles', null, 'GET');
+  const payload = await apiRequest('/api/auth/profiles');
   return { profiles: payload.profiles || [] };
 }
 
 export async function getCurrentUserProfile() {
-  const payload = await authRequest('/api/auth/me', null, 'GET');
+  const payload = await apiRequest('/api/auth/me');
   return payload.user || null;
 }
 
 export async function logout() {
   try {
-    if (authStore.getState().accessToken) await authRequest('/api/auth/logout');
+    const client = requireSupabase();
+    await client.auth.signOut();
   } finally {
     authStore.clearSession();
     try { localStorage.removeItem(CURRENT_USER_KEY); } catch (_) {}
     window.dispatchEvent(new CustomEvent('criza:user-changed'));
   }
+}
+
+
+// Keep the API bearer token synchronized when Supabase refreshes or revokes a session.
+try {
+  const client = requireSupabase();
+  client.auth.onAuthStateChange((event, session) => {
+    if (session?.access_token && session?.user) {
+      const currentUser = authStore.getState().user;
+      const mappedUser = currentUser?.email === session.user.email
+        ? currentUser
+        : normalizeSupabaseUser(session.user);
+      authStore.setSession({
+        accessToken: session.access_token,
+        user: {
+          id: mappedUser.id,
+          email: mappedUser.email,
+          name: mappedUser.name,
+          avatarUrl: mappedUser.avatarUrl || '',
+        },
+      });
+    } else if (event === 'SIGNED_OUT') {
+      authStore.clearSession();
+    }
+  });
+} catch {
+  // The app can still render before deployment environment variables are configured.
 }

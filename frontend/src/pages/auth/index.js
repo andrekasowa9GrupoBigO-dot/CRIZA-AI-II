@@ -1,11 +1,8 @@
 import './auth.css';
-import { registerAccount, loginAccount, loginWithGoogleSimulated } from '../../services/api/authService.js';
+import { registerAccount, loginAccount } from '../../services/api/authService.js';
 import { authStore } from '../../stores/auth/authStore.js';
 
-const GOOGLE_ACCOUNTS = [
-  { name: 'Dra. Ana Ribeiro', email: 'ana.ribeiro@gmail.com' },
-  { name: 'Dr. Miguel Santos', email: 'miguel.santos@gmail.com' },
-];
+
 
 export default function renderAuth(rootElement) {
   let mode = window.location.pathname === '/register' ? 'register' : 'login';
@@ -53,16 +50,6 @@ export default function renderAuth(rootElement) {
             <h2 data-card-title>Bem-vindo de volta</h2>
             <p class="auth-subtitle" data-card-subtitle>Aceda à sua conta para continuar os seus estudos e simulações clínicas.</p>
           </header>
-
-          <button type="button" class="auth-google" data-google-open>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/>
-              <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1a5.9 5.9 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/>
-              <path fill="#FBBC05" d="M6.4 14A6 6 0 0 1 6.1 12c0-.7.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"/>
-              <path fill="#EA4335" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10A5.9 5.9 0 0 1 12 6Z"/>
-            </svg>
-            <span>Continuar com Google</span>
-          </button>
 
           <div class="auth-divider" role="separator"><span>ou continue com e-mail</span></div>
 
@@ -134,32 +121,6 @@ export default function renderAuth(rootElement) {
         </section>
       </section>
 
-      <div class="auth-modal" data-google-modal hidden role="dialog" aria-modal="true" aria-labelledby="auth-google-modal-title">
-        <div class="auth-modal__backdrop" data-google-close></div>
-        <div class="auth-modal__dialog">
-          <header>
-            <div>
-              <small>Conta Google</small>
-              <h2 id="auth-google-modal-title">Escolha uma conta</h2>
-            </div>
-            <button type="button" data-google-close aria-label="Fechar janela">×</button>
-          </header>
-          <p>Seleccione uma conta de demonstração ou introduza o seu nome e e-mail Google.</p>
-          <div class="auth-google-list">
-            ${GOOGLE_ACCOUNTS.map((account, index) => `
-              <button type="button" data-google-account="${index}">
-                <span class="auth-google-list__avatar">${escapeHtml(account.name[0])}</span>
-                <span><strong>${escapeHtml(account.name)}</strong><small>${escapeHtml(account.email)}</small></span>
-              </button>`).join('')}
-          </div>
-          <div class="auth-google-custom">
-            <input type="text" data-google-name placeholder="Nome (opcional)" />
-            <input type="email" data-google-email placeholder="email@gmail.com" />
-            <p class="auth-modal__error" data-google-error hidden></p>
-            <button type="button" class="auth-submit" data-google-custom-submit>Continuar</button>
-          </div>
-        </div>
-      </div>
     </div>`;
 
   const form = rootElement.querySelector('[data-auth-form]');
@@ -179,9 +140,6 @@ export default function renderAuth(rootElement) {
   const submitLabel = rootElement.querySelector('[data-auth-submit-label]');
   const errorElement = rootElement.querySelector('[data-auth-error]');
   const errorTextElement = rootElement.querySelector('[data-auth-error-text]');
-  const googleModal = rootElement.querySelector('[data-google-modal]');
-  const googleError = rootElement.querySelector('[data-google-error]');
-  const googleEmailInput = rootElement.querySelector('[data-google-email]');
 
   function escapeHtml(value) {
     return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -306,6 +264,10 @@ export default function renderAuth(rootElement) {
     let succeeded = false;
     try {
       const response = mode === 'register' ? await registerAccount(payload) : await loginAccount(payload);
+      if (response?.requiresEmailConfirmation) {
+        showError('Conta criada. Verifique a sua caixa de entrada para confirmar o e-mail antes de iniciar sessão.');
+        return;
+      }
       succeeded = true;
       startSession(response);
     } catch (error) {
@@ -319,42 +281,4 @@ export default function renderAuth(rootElement) {
     }
   });
 
-  function closeGoogleModal() {
-    googleModal.hidden = true;
-    googleError.hidden = true;
-  }
-
-  rootElement.querySelector('[data-google-open]').addEventListener('click', () => {
-    googleError.hidden = true;
-    googleModal.hidden = false;
-  });
-  rootElement.querySelectorAll('[data-google-close]').forEach((button) => {
-    button.addEventListener('click', closeGoogleModal);
-  });
-
-  rootElement.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !googleModal.hidden) closeGoogleModal();
-  });
-
-  rootElement.querySelectorAll('[data-google-account]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const account = GOOGLE_ACCOUNTS[Number(button.dataset.googleAccount)];
-      const response = await loginWithGoogleSimulated(account);
-      startSession(response);
-    });
-  });
-
-  rootElement.querySelector('[data-google-custom-submit]').addEventListener('click', async () => {
-    const name = rootElement.querySelector('[data-google-name]').value.trim();
-    const email = googleEmailInput.value.trim();
-    if (!email || !googleEmailInput.validity.valid) {
-      googleError.textContent = 'Introduza um endereço de e-mail Google válido.';
-      googleError.hidden = false;
-      googleEmailInput.focus();
-      return;
-    }
-    googleError.hidden = true;
-    const response = await loginWithGoogleSimulated({ name, email });
-    startSession(response);
-  });
 }

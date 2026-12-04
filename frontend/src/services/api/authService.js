@@ -645,3 +645,30 @@ export async function logout() {
     window.dispatchEvent(new CustomEvent('criza:user-changed'));
   }
 }
+
+
+// Keep the API bearer token synchronized when Supabase refreshes or revokes a session.
+try {
+  const client = requireSupabase();
+  client.auth.onAuthStateChange((event, session) => {
+    if (session?.access_token && session?.user) {
+      const currentUser = authStore.getState().user;
+      const mappedUser = currentUser?.email === session.user.email
+        ? currentUser
+        : normalizeSupabaseUser(session.user);
+      authStore.setSession({
+        accessToken: session.access_token,
+        user: {
+          id: mappedUser.id,
+          email: mappedUser.email,
+          name: mappedUser.name,
+          avatarUrl: mappedUser.avatarUrl || '',
+        },
+      });
+    } else if (event === 'SIGNED_OUT') {
+      authStore.clearSession();
+    }
+  });
+} catch {
+  // The app can still render before deployment environment variables are configured.
+}

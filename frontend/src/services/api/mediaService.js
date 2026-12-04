@@ -1,4 +1,4 @@
-import { apiRequest } from './apiClient.js';
+import { apiRequest, API_URL } from './apiClient.js';
 
 export async function generateVideo({ topic, context = null, language = 'pt', organId = null, focusOrgan = false } = {}) {
   return apiRequest('/api/media/generate-video', {

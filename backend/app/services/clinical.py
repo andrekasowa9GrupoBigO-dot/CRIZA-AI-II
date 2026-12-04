@@ -208,16 +208,37 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
     exam_rows = await db.execute(select(ClinicalExamOrder).where(ClinicalExamOrder.session_id == session.id))
     ordered = [e.exam_snapshot for e in exam_rows.scalars().all()]
     data = _content(version)
-    # Study mode is intentionally transparent; simulation/challenge only expose the case presentation here.
+    study_mode = session.mode == "study" or session.status == "completed"
+    anamnesis_categories = [{
+        "key": key, "label": value.get("label", ""),
+        "revealed": study_mode, "finding": value.get("finding") if study_mode else None,
+    } for key, value in data.get("anamnesis", {}).items() if key not in {"quickQuestions", "qaBank"}]
+    physical_maneuvers = [{
+        "key": key, "label": value.get("label", ""),
+        "revealed": study_mode, "finding": value.get("finding") if study_mode else None,
+    } for key, value in data.get("physicalExam", {}).get("maneuvers", {}).items()]
+    ordered_ids = {item.get("id") for item in ordered}
+    exams_catalog = [{
+        "id": exam.get("id"), "name": exam.get("name"), "category": exam.get("category"),
+        "purpose": exam.get("purpose"), "cost": exam.get("cost"),
+        "ordered": exam.get("id") in ordered_ids,
+        "result": exam.get("result") if exam.get("id") in ordered_ids or study_mode else None,
+        "referenceValue": exam.get("referenceValue") if exam.get("id") in ordered_ids or study_mode else None,
+        "altered": exam.get("altered") if exam.get("id") in ordered_ids or study_mode else None,
+        "interpretation": exam.get("interpretation") if study_mode else None,
+    } for exam in data.get("exams", [])]
     case_data = {
-        "id": case.legacy_case_id, "caseId": case.legacy_case_id, "code": case.code, "title": case.title,
+        "id": case.legacy_case_id, "code": case.code, "title": case.title,
         "specialty": case.specialty, "difficulty": case.difficulty,
         "status": "in_progress" if session.status == "active" else session.status,
         "presentation": data.get("presentation", {}),
-        "responses": responses, "orderedExams": ordered,
+        "anamnesisCategories": anamnesis_categories, "physicalManeuvers": physical_maneuvers,
+        "vitals": data.get("physicalExam", {}).get("vitals") if study_mode else None,
+        "examsCatalog": exams_catalog, "responses": responses, "orderedExams": ordered,
     }
-    return {"session": {**_session_view(session), "responses": responses, "orderedExams": ordered}, "caseData": case_data}
-
+    session_payload = {**_session_view(session), "caseId": case.legacy_case_id,
+        "responses": responses, "orderedExams": ordered}
+    return {"session": session_payload, "caseData": case_data}
 
 async def save_stage(db: AsyncSession, user: UserAccount, session_id: UUID, payload) -> dict:
     session = await _owned_session(db, user, session_id)

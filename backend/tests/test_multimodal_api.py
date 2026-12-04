@@ -5,6 +5,8 @@ from PIL import Image
 
 from app.main import app
 from app.services.multimodal import MediaValidationError, safe_filename, validate_media
+from app.services.object_storage import MediaStorageError, _local_path
+from pypdf import PdfWriter
 
 
 def png_bytes():
@@ -75,3 +77,24 @@ def test_text_documents_require_utf8_and_supported_extension():
 def test_filename_is_reduced_to_safe_basename():
     assert safe_filename("../../pasta/relatorio.pdf") == "relatorio.pdf"
     assert safe_filename("..\\privado\\imagem.png") == "imagem.png"
+
+
+
+def test_valid_pdf_is_detected_and_page_count_is_bounded():
+    output = io.BytesIO()
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    writer.write(output)
+    metadata = validate_media("caso.pdf", output.getvalue())
+    assert metadata["mime_type"] == "application/pdf"
+    assert metadata["asset_kind"] == "document"
+    assert metadata["page_count"] == 1
+
+
+def test_private_storage_rejects_path_traversal():
+    try:
+        _local_path("../outside.txt")
+    except MediaStorageError as exc:
+        assert "inválida" in str(exc)
+    else:
+        raise AssertionError("Uma chave fora do directório privado deveria ser rejeitada.")

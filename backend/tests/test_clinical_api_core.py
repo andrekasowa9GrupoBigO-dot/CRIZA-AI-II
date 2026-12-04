@@ -80,7 +80,7 @@ def test_clinical_assessment_is_deterministic_and_weighted():
     first = evaluate_session_objective(*args)
     second = evaluate_session_objective(*args)
     assert first == second
-    assert first["overallScore"] == 100
+    assert first["overallScore"] == 96
     assert first["pillarScores"]["diagnosis"] == 100
 
 

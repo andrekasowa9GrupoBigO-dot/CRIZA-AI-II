@@ -31,7 +31,8 @@ async def upload_knowledge_document(
     await file.close()
     try:
         return await ingest_document(
-            db, filename=filename, content=content, category=category, title=title
+            db, filename=filename, content=content, category=category, title=title,
+            owner_user_id=user.id
         )
     except KnowledgeServiceError as exc:
         await db.rollback()
@@ -48,7 +49,7 @@ async def search_knowledge(
     db: AsyncSession = Depends(get_db),
 ):
     try:
-        matches = await retrieve_knowledge(db, payload.query, top_k=payload.top_k)
+        matches = await retrieve_knowledge(db, payload.query, top_k=payload.top_k, owner_user_id=user.id)
         return {"query": payload.query, "matches": matches, "results": matches, "count": len(matches)}
     except KnowledgeServiceError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -61,7 +62,10 @@ async def list_knowledge_documents(
 ):
     try:
         result = await db.execute(
-            select(KnowledgeDocument).order_by(KnowledgeDocument.created_at.desc())
+            select(KnowledgeDocument).where(
+                (KnowledgeDocument.owner_user_id.is_(None)) |
+                (KnowledgeDocument.owner_user_id == user.id)
+            ).order_by(KnowledgeDocument.created_at.desc())
         )
         documents = result.scalars().all()
         return {
@@ -91,7 +95,7 @@ async def delete_knowledge_document(
 ):
     try:
         document = await db.get(KnowledgeDocument, doc_id)
-        if document is None:
+        if document is None or document.owner_user_id != user.id:
             raise HTTPException(status_code=404, detail="Documento não encontrado.")
         await db.execute(delete(KnowledgeChunk).where(KnowledgeChunk.document_id == doc_id))
         await db.delete(document)

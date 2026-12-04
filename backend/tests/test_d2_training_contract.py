@@ -4,6 +4,7 @@ from app.api.auth import current_user
 from app.api.knowledge import router as knowledge_router
 from app.api.training import router as training_router, AgentFeedbackRequest
 from app.api.websocket import router as websocket_router
+from app.api.media import router as media_router
 
 
 def _route_map(router):
@@ -36,6 +37,16 @@ def test_knowledge_and_training_routes_require_authentication():
     for path, method in protected_training:
         route = next(item for item in training_router.routes if isinstance(item, APIRoute) and f"/training{item.path}" == path and method in item.methods)
         assert _has_current_user_dependency(route), f"training:{method} {path}"
+
+
+def test_interactive_3d_tour_routes_are_registered_and_authenticated():
+    routes = _route_map(media_router)
+    for path, method in [("/media/tours", "POST"), ("/media/tours/{job_id}", "GET")]:
+        route = next(
+            item for item in media_router.routes
+            if isinstance(item, APIRoute) and item.path == path and method in item.methods
+        )
+        assert _has_current_user_dependency(route)
 
 
 def test_websocket_chat_route_is_registered_without_query_token():

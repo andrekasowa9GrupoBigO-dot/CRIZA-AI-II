@@ -7,7 +7,13 @@ const USER_KEY_PREFIX = 'criza_user_';
 
 function authHeaders() {
   const token = authStore.getState().accessToken;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token && !token.startsWith('sim-') ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function requireAuthenticatedUser(userId) {
+  const session = authStore.getState();
+  if (!session.accessToken || session.accessToken.startsWith('sim-') || !session.user?.id) return false;
+  return String(session.user.id) === String(userId);
 }
 
 function readJson(key, fallback) {
@@ -214,30 +220,12 @@ function setCurrentUser(user) {
   writeJson(CURRENT_USER_KEY, normalized);
   writeJson(userStorageKey(normalized.id), normalized);
   const session = authStore.getState();
-  if (session.accessToken && (!session.user?.id || String(session.user.id) === String(normalized.id))) {
-    authStore.setSession({
-      accessToken: session.accessToken,
-      user: {
-        ...(session.user || {}),
-        id: normalized.id,
-        email: normalized.email,
-        name: normalized.name,
-        avatarUrl: normalized.avatarUrl || '',
-      },
-    });
+  // A local profile must never inherit another account's authenticated token.
+  if (session.accessToken && String(session.user?.id) !== String(normalized.id)) {
+    authStore.clearSession();
   }
   window.dispatchEvent(new CustomEvent('criza:user-changed'));
   return normalized;
-}
-
-function simulatedResponse(user) {
-  return {
-    access_token: `sim-${user.id}-${Date.now()}`,
-    user_id: user.id,
-    email: user.email,
-    name: user.name,
-    user,
-  };
 }
 
 export function emptyOnboarding() {
@@ -368,16 +356,9 @@ export function switchToSavedAccount(userId) {
   const target = readUsersDb().find((item) => String(item.id) === String(userId));
   if (!target) return null;
   const hydrated = setCurrentUser(withOnboarding(target));
-  authStore.setSession({
-    accessToken: `sim-${hydrated.id}-${Date.now()}`,
-    user: {
-      id: hydrated.id,
-      email: hydrated.email,
-      name: hydrated.name,
-      avatarUrl: hydrated.avatarUrl || '',
-    },
-  });
-  hydrateProfileFromBackend(hydrated);
+  // Saved browser profiles are local profiles, not authenticated server sessions.
+  // The user must sign in to obtain a valid bearer token for this account.
+  authStore.clearSession();
   return hydrated;
 }
 
@@ -409,6 +390,7 @@ export function saveOnboarding(userId, onboarding, { syncRemote = true, emitEven
 
 export async function syncOnboarding(userId, onboarding, meta = {}) {
   const id = String(userId || getCurrentStoredUser().id);
+  if (!requireAuthenticatedUser(id)) return { ok: false, reason: 'authentication_required' };
   const normalized = normalizeOnboarding(onboarding);
   const users = readUsersDb();
   const index = users.findIndex((item) => String(item.id) === id);
@@ -417,38 +399,37 @@ export async function syncOnboarding(userId, onboarding, meta = {}) {
     writeUsersDb(users);
   }
   try {
-    await fetch(`${API_BASE_URL}/api/onboarding/${encodeURIComponent(id)}`, {
+    const response = await fetch(`${API_BASE_URL}/api/onboarding/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({
-        onboarding: normalized,
-        email: meta.email || users[index]?.email || null,
-        name: meta.name || users[index]?.name || null,
-        ...(typeof meta.avatarUrl === 'string' ? { avatarUrl: meta.avatarUrl } : {}),
-      }),
+      body: JSON.stringify({ onboarding: normalized }),
     });
+    if (!response.ok) return { ok: false, status: response.status };
   } catch {
-    // Graceful localStorage fallback when offline
+    // Keep the local copy; report that remote synchronization did not complete.
+    return { ok: false, reason: 'network_error' };
   }
   return { ok: true };
 }
 
 export async function syncProfileToBackend(user) {
-  if (!user?.id || user.id === 'demo') return { ok: false };
+  if (!user?.id || user.id === 'demo' || !requireAuthenticatedUser(user.id)) {
+    return { ok: false, reason: 'authentication_required' };
+  }
   try {
-    await fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(user.id)}`, {
+    const response = await fetch(`${API_BASE_URL}/api/profile/${encodeURIComponent(user.id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({
-        email: user.email || null,
         name: user.name || null,
         avatarUrl: typeof user.avatarUrl === 'string' ? user.avatarUrl : '',
         onboarding: user.onboarding || null,
       }),
     });
+    if (!response.ok) return { ok: false, status: response.status };
     return { ok: true };
   } catch {
-    return { ok: false };
+    return { ok: false, reason: 'network_error' };
   }
 }
 

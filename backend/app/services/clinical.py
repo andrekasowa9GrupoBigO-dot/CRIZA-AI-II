@@ -63,6 +63,14 @@ async def list_cases(db: AsyncSession, user: UserAccount, filters: dict) -> dict
     duration = filters.get("duration")
     only_bookmarked = str(filters.get("bookmarked") or "").lower() == "true"
 
+    assessment_rows = await db.execute(select(ClinicalAssessment, ClinicalSession).join(ClinicalSession, ClinicalSession.id == ClinicalAssessment.session_id).where(ClinicalAssessment.owner_user_id == user.id))
+    best_scores: dict[str, int] = {}
+    for assessment, assessed_session in assessment_rows.all():
+        version_row = await db.get(ClinicalCaseVersion, assessed_session.case_version_id)
+        case_row = await db.get(ClinicalCase, version_row.case_id) if version_row else None
+        if case_row:
+            key = case_row.legacy_case_id
+            best_scores[key] = max(best_scores.get(key, 0), assessment.score)
     cards = []
     specialties = set()
     for case, version in rows:
@@ -100,7 +108,7 @@ async def list_cases(db: AsyncSession, user: UserAccount, filters: dict) -> dict
             "activeSessionId": str(active.id) if active else None,
             "activeStage": active.current_stage if active else None,
             "lastCompletedSessionId": str(completed[0].id) if completed else None,
-            "bestScore": None, "attemptsCount": len(own_sessions),
+            "bestScore": best_scores.get(case.legacy_case_id), "attemptsCount": len(own_sessions),
         })
     return {
         "specialties": sorted(specialties),

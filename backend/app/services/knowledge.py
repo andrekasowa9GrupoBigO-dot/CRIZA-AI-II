@@ -92,7 +92,7 @@ async def embed_text(text: str, *, task_type: str) -> list[float]:
 
 async def ingest_document(
     db: AsyncSession, *, filename: str, content: bytes, category: str = "Clínica",
-    title: str | None = None, owner_user_id=None,
+    title: str | None = None, owner_user_id=None, agent_name: str = "global",
 ) -> dict[str, Any]:
     if len(content) > settings.knowledge_max_file_bytes:
         raise KnowledgeServiceError("O ficheiro excede o limite de 15 MB.")
@@ -126,8 +126,8 @@ async def ingest_document(
                     chunk_index=index,
                     text=chunk,
                     embedding=vector,
-                    agent_name="global",
-                    chunk_metadata={"filename": filename, "category": category},
+                    agent_name=agent_name,
+                    chunk_metadata={"filename": filename, "category": category, "agent_name": agent_name},
                 )
             )
     db.add_all(rows)

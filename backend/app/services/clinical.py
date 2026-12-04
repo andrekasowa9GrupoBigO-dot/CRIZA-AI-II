@@ -256,6 +256,14 @@ async def session_details(db: AsyncSession, user: UserAccount, session_id: UUID)
         "vitals": data.get("physicalExam", {}).get("vitals") if (study_mode or response_map.get("vitals_requested", {}).get("requested")) else None,
         "examsCatalog": exams_catalog, "responses": responses, "orderedExams": ordered,
     }
+    if study_mode:
+        case_data["referenceSolution"] = {
+            "diagnosis": (data.get("diagnosis") or {}).get("referenceDiagnosis", ""),
+            "justificationCriteria": (data.get("diagnosis") or {}).get("justificationCriteria", []),
+            "expectedDifferentials": (data.get("hypotheses") or {}).get("expectedDifferentials", []),
+            "treatment": {key: (data.get("treatment") or {}).get(key, "") for key in ("condutaInicial", "farmacologico", "naoFarmacologico", "monitorizacao", "encaminhamento", "acompanhamento")},
+            "references": data.get("references", []),
+        }
     case_data["patientQuestions"] = response_map.get("patient_qa", {}).get("items", [])
     case_data["tutorMessages"] = response_map.get("tutor_messages", {}).get("items", [])
     case_data["assessment"] = None
@@ -413,7 +421,7 @@ def evaluate_session_objective(content: dict, responses: dict, ordered_exams: li
         "correctDecisions": (["Anamnese dirigida adequada."] if history_score >= 75 else []) + (["Exame físico e sinais vitais adequadamente explorados."] if physical_score >= 75 else []) + (["Diagnóstico final alinhado com os critérios do caso."] if diagnosis_hit else []),
         "incorrectDecisions": (["Anamnese incompleta: investigue as categorias clínicas prioritárias."] if history_score < 75 else []) + (["Exame físico incompleto ou sinais vitais não solicitados."] if physical_score < 75 else []) + ([f"Diagnóstico submetido não corresponde aos critérios de referência ({(content.get('diagnosis') or {}).get('referenceDiagnosis') or 'diagnóstico de referência'})."] if not diagnosis_hit else []),
         "missedEssentialExams": [{"id": e.get("id"), "name": e.get("name"), "purpose": e.get("purpose")} for e in missed],
-        "unnecessaryExams": [{"id": e.get("id"), "name": e.get("name"), "cost": e.get("cost")} for e in unnecessary],
+        "unnecessaryExams": [{"id": e.get("id"), "name": e.get("name"), "cost": e.get("cost"), "interpretation": e.get("interpretation")} for e in unnecessary],
         "totalExamCost": sum(float(item.get("cost") or 0) for item in ordered_exams),
     }
 

@@ -151,3 +151,27 @@ Cada subfase deve permanecer numa PR rastreável. O Express não será removido 
 ## 11. Critério de conclusão de C1
 
 C1 só estará concluída quando o fluxo clínico ponta a ponta estiver disponível no FastAPI, os contratos do frontend forem compatíveis, a propriedade e o isolamento forem comprovados, as versões dos casos forem reprodutíveis, a avaliação objectiva tiver testes determinísticos, os dados legados tiverem plano seguro e a CI estiver verde. O merge para `main` depende sempre de aprovação explícita.
+
+
+## Execução consolidada — C1.3 a C1.5
+
+### C1.3 — Avaliação, tutor e desempenho
+- Pontuação determinística no FastAPI, com seis pilares e pesos versionados; o LLM não calcula nem altera a nota.
+- Finalização persistida em `clinical_student_assessments` e `clinical_student_feedback`, com resposta idempotente para sessões já concluídas.
+- Operações de investigação persistem dados revelados e perguntas ao paciente; a API não deve expor achados não investigados durante simulação.
+- Tutor Clínico utiliza o grafo multiagente existente e recebe apenas contexto já revelado ao estudante.
+- Endpoint de desempenho agrega avaliações exclusivamente do utilizador autenticado.
+
+### C1.4 — Migração do consumidor
+- O cliente de Casos Clínicos passa a enviar `Authorization: Bearer` a partir do `authStore`.
+- Removidos o identificador local de dispositivo e o header `X-Criza-User-Id`; a identidade é exclusivamente resolvida por `current_user`.
+- A UI mantém os contratos e paths existentes.
+
+### C1.5 — Reconciliação legada
+- Adicionado auditor de leitura para `clinical_state.json`: valida estrutura, calcula checksum, resume sessões/favoritos e mascara identificadores.
+- O auditor não altera ficheiros, não importa sessões e não associa utilizadores automaticamente.
+- O cutover/importação permanece bloqueado até existir backup verificável e mapeamento explícito entre utilizadores legados e contas autenticadas. Esta é uma salvaguarda deliberada, não uma migração presumida.
+
+### Validação pendente
+- CI e testes de integração com PostgreSQL devem confirmar os novos caminhos antes do merge.
+- O ambiente remoto de produção e o ficheiro runtime ignorado `clinical_state.json` não são acessíveis pelo repositório; não se declara migração de dados concluída sem esses artefactos.

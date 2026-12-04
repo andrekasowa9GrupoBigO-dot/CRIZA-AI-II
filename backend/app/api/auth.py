@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+import time
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -51,12 +52,12 @@ def _public_user(user: UserAccount) -> dict:
     return {"id": str(user.id), "email": user.email, "name": user.name, "provider": user.provider, "avatarUrl": user.avatar_url or "", "onboarding": user.onboarding or {}}
 
 
-_SUPABASE_JWKS_CACHE: dict | None = None
+_SUPABASE_JWKS_CACHE: tuple[dict, float] | None = None
 
 async def _get_supabase_jwks() -> dict:
     global _SUPABASE_JWKS_CACHE
-    if _SUPABASE_JWKS_CACHE is not None:
-        return _SUPABASE_JWKS_CACHE
+    if _SUPABASE_JWKS_CACHE is not None and time.monotonic() - _SUPABASE_JWKS_CACHE[1] < 600:
+        return _SUPABASE_JWKS_CACHE[0]
     if not settings.supabase_url:
         raise HTTPException(status_code=503, detail="A autenticação Supabase não está configurada.")
     url = settings.supabase_url.rstrip("/") + "/auth/v1/.well-known/jwks.json"
@@ -64,8 +65,8 @@ async def _get_supabase_jwks() -> dict:
         async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(url)
             response.raise_for_status()
-            _SUPABASE_JWKS_CACHE = response.json()
-            return _SUPABASE_JWKS_CACHE
+            _SUPABASE_JWKS_CACHE = (response.json(), time.monotonic())
+            return _SUPABASE_JWKS_CACHE[0]
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=503, detail="Não foi possível validar a autenticação.") from exc
 
@@ -73,9 +74,38 @@ async def _get_supabase_jwks() -> dict:
 async def _verify_supabase_token(token: str) -> dict:
     try:
         header = jwt.get_unverified_header(token)
+        algorithm = header.get("alg")
+
+        # Supabase projects may still use the legacy HS256 signing secret.
+        # Validate those tokens against Auth's /user endpoint; never expose or
+        # copy the JWT signing secret into the application.
+        if algorithm == "HS256":
+            if not settings.supabase_publishable_key:
+                raise HTTPException(status_code=503, detail="Configure SUPABASE_PUBLISHABLE_KEY para validar sessões HS256.")
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                response = await client.get(
+                    settings.supabase_url.rstrip("/") + "/auth/v1/user",
+                    headers={
+                        "apikey": settings.supabase_publishable_key,
+                        "Authorization": f"Bearer {token}",
+                    },
+                )
+            if response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Token de autenticação inválido ou expirado.")
+            user = response.json()
+            if not user.get("email") or not user.get("email_confirmed_at"):
+                raise HTTPException(status_code=403, detail="Confirme o seu endereço de e-mail para continuar.")
+            return {
+                "sub": user.get("id"),
+                "email": user.get("email"),
+                "user_metadata": user.get("user_metadata") or {},
+            }
+
+        if algorithm not in {"ES256", "RS256"}:
+            raise HTTPException(status_code=401, detail="Algoritmo de assinatura Supabase não suportado.")
         kid = header.get("kid")
-        if not kid or header.get("alg") not in {"ES256", "RS256"}:
-            raise HTTPException(status_code=401, detail="Token de autenticação inválido.")
+        if not kid:
+            raise HTTPException(status_code=401, detail="Token sem identificador de chave.")
         jwks = await _get_supabase_jwks()
         key_data = next((item for item in jwks.get("keys", []) if item.get("kid") == kid), None)
         if not key_data:
@@ -85,22 +115,18 @@ async def _verify_supabase_token(token: str) -> dict:
             key_data = next((item for item in jwks.get("keys", []) if item.get("kid") == kid), None)
         if not key_data:
             raise HTTPException(status_code=401, detail="Chave de assinatura do token desconhecida.")
-        claims = jwt.decode(
+        return jwt.decode(
             token,
             PyJWK.from_dict(key_data).key,
-            algorithms=[header["alg"]],
+            algorithms=[algorithm],
             audience="authenticated",
             issuer=settings.supabase_url.rstrip("/") + "/auth/v1",
             options={"require": ["exp", "iat", "sub", "iss", "aud"]},
         )
-        if not claims.get("email"):
-            raise HTTPException(status_code=401, detail="O token não contém um endereço de e-mail válido.")
-        return claims
     except HTTPException:
         raise
-    except jwt.PyJWTError as exc:
+    except (jwt.PyJWTError, httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=401, detail="Token de autenticação inválido ou expirado.") from exc
-
 
 async def current_user(authorization: str | None = Header(default=None), db: AsyncSession = Depends(get_db)) -> UserAccount:
     if not authorization or not authorization.lower().startswith("bearer "):

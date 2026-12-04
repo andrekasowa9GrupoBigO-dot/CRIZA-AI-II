@@ -9,7 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.db.session import get_db
 from app.db.models import KnowledgeChunk, KnowledgeDocument
-from app.schemas import KnowledgeSearchRequest
+from app.schemas import (
+    KnowledgeDeleteResponse, KnowledgeDocumentsResponse, KnowledgeSearchRequest,
+    KnowledgeSearchResponse, KnowledgeUploadResponse,
+)
 from app.services.knowledge import KnowledgeServiceError, ingest_document, retrieve_knowledge
 
 router = APIRouter(prefix="/knowledge", tags=["Knowledge RAG"])
@@ -21,7 +24,7 @@ async def require_ingestion_key(x_knowledge_key: str | None = Header(default=Non
         raise HTTPException(status_code=401, detail="Chave de ingestão inválida ou não configurada.")
 
 
-@router.post("/documents", dependencies=[Depends(require_ingestion_key)])
+@router.post("/documents", dependencies=[Depends(require_ingestion_key)], response_model=KnowledgeUploadResponse)
 async def upload_knowledge_document(
     file: UploadFile = File(...),
     category: str = Form(default="Clínica", max_length=100),
@@ -40,7 +43,7 @@ async def upload_knowledge_document(
         raise HTTPException(status_code=503, detail="Falha ao processar e guardar o documento.") from exc
 
 
-@router.post("/search")
+@router.post("/search", response_model=KnowledgeSearchResponse)
 async def search_knowledge(
     payload: KnowledgeSearchRequest,
     db: AsyncSession = Depends(get_db),
@@ -52,7 +55,7 @@ async def search_knowledge(
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
-@router.get("/documents")
+@router.get("/documents", response_model=KnowledgeDocumentsResponse)
 async def list_knowledge_documents(db: AsyncSession = Depends(get_db)):
     try:
         result = await db.execute(
@@ -78,7 +81,7 @@ async def list_knowledge_documents(db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=503, detail="Não foi possível listar os documentos.") from exc
 
 
-@router.delete("/documents/{doc_id}")
+@router.delete("/documents/{doc_id}", response_model=KnowledgeDeleteResponse)
 async def delete_knowledge_document(doc_id: UUID, db: AsyncSession = Depends(get_db)):
     try:
         document = await db.get(KnowledgeDocument, doc_id)

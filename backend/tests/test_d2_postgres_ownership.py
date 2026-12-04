@@ -1,6 +1,6 @@
 """Real PostgreSQL integration tests for private RAG ownership."""
 import os
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(
 @pytest.mark.asyncio
 async def test_knowledge_documents_are_isolated_between_authenticated_users():
     suffix = uuid4().hex
-    email_a = f"student-a-{suffix}@example.test"
+    email_a = f"student-a-{suffix}@example.com"
     email_b = f"student-b-{suffix}@example.test"
     document_global = uuid4()
     document_a = uuid4()
@@ -56,7 +56,7 @@ async def test_knowledge_documents_are_isolated_between_authenticated_users():
                     ),
                     KnowledgeDocument(
                         id=document_a,
-                        owner_user_id=user_a,
+                        owner_user_id=UUID(user_a),
                         title=f"Private A {suffix}",
                         category="Clínica",
                         filename="a.txt",
@@ -65,7 +65,7 @@ async def test_knowledge_documents_are_isolated_between_authenticated_users():
                     ),
                     KnowledgeDocument(
                         id=document_b,
-                        owner_user_id=user_b,
+                        owner_user_id=UUID(user_b),
                         title=f"Private B {suffix}",
                         category="Clínica",
                         filename="b.txt",

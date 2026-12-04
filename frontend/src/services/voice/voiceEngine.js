@@ -1,5 +1,5 @@
 import { askMultiAgentRealtime } from '../multiagentApi.js';
-import { synthesizeVoice } from '../api/voiceProfileService.js';
+import { synthesizeVoice, transcribeAudio } from '../api/voiceProfileService.js';
 import { VoiceStates, voiceStore } from '../../stores/voice/voiceStore.js';
 import { getSelectedAgent } from '../../stores/agent/agentSelectionStore.js';
 import { resolveSessionId } from '../../stores/session/sessionStore.js';
@@ -67,12 +67,13 @@ class VoiceEngine {
     this.isSpeaking = false;
     this.micSuspended = false;
     this.resumeListeningAfterSpeech = false;
+    this.fallbackRecorder = null;
+    this.fallbackChunks = [];
   }
 
   supported() {
     return Boolean(navigator.mediaDevices?.getUserMedia)
-      && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
-      && 'speechSynthesis' in window;
+      && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition || window.MediaRecorder);
   }
 
   createRecognition() {
@@ -217,6 +218,10 @@ class VoiceEngine {
 
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
+      if (navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
+        await this.startFallbackRecording();
+        return;
+      }
       const message = 'Reconhecimento de voz não suportado neste navegador — usa o Chat de Texto ao lado.';
       voiceStore.setMicStatus('MUTED');
       voiceStore.setTranscript(message);
@@ -265,6 +270,49 @@ class VoiceEngine {
     }
   }
 
+  async startFallbackRecording() {
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      const preferredMime = typeof MediaRecorder.isTypeSupported === 'function'
+        ? ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((type) => MediaRecorder.isTypeSupported(type))
+        : '';
+      this.fallbackChunks = [];
+      this.fallbackRecorder = new MediaRecorder(this.stream, preferredMime ? { mimeType: preferredMime } : undefined);
+      this.fallbackRecorder.addEventListener('dataavailable', (event) => { if (event.data?.size) this.fallbackChunks.push(event.data); });
+      this.fallbackRecorder.addEventListener('stop', async () => {
+        const recording = new Blob(this.fallbackChunks, { type: this.fallbackRecorder?.mimeType || 'audio/webm' });
+        this.fallbackRecorder = null;
+        this.fallbackChunks = [];
+        this.stream?.getTracks().forEach((track) => track.stop());
+        this.stream = null;
+        if (!recording.size) return;
+        voiceStore.setStatus(VoiceStates.THINKING);
+        try {
+          const result = await transcribeAudio(recording, voiceStore.getState().voiceLocale || 'Português');
+          const transcript = String(result.transcript || '').trim();
+          if (!transcript) throw new Error('Não foi possível reconhecer fala no áudio.');
+          voiceStore.setTranscript(transcript);
+          await this.submitTranscribedMessage(transcript);
+        } catch (error) {
+          const message = error?.message || 'Falha na transcrição do áudio.';
+          voiceStore.setTranscript(message);
+          window.dispatchEvent(new CustomEvent('criza:voice-error', { detail: { message } }));
+          voiceStore.setStatus(VoiceStates.IDLE);
+        }
+      });
+      this.fallbackRecorder.start();
+      voiceStore.setMicStatus('MIC ACTIVE');
+      voiceStore.setTranscript('A gravar… prima Parar para enviar a transcrição.');
+      voiceStore.setStatus(VoiceStates.LISTENING);
+    } catch (error) {
+      const message = error?.name === 'NotAllowedError' ? 'Permissão do microfone negada.' : 'Não foi possível iniciar a gravação.';
+      voiceStore.setMicStatus('PERMISSION DENIED');
+      voiceStore.setTranscript(message);
+      window.dispatchEvent(new CustomEvent('criza:voice-error', { detail: { message } }));
+      voiceStore.setStatus(VoiceStates.IDLE);
+    }
+  }
+
   measureAudioLevel() {
     const data = new Uint8Array(this.analyser.frequencyBinCount);
     const update = () => {
@@ -283,6 +331,11 @@ class VoiceEngine {
     this.activeListening = false;
     this.resumeListeningAfterSpeech = false;
     this.safeStopRecognition();
+    if (this.fallbackRecorder?.state === 'recording') {
+      this.fallbackRecorder.stop();
+      voiceStore.setMicStatus('PROCESSING');
+      return;
+    }
     if (this.stream) {
       this.stream.getTracks().forEach((track) => track.stop());
       this.stream = null;
@@ -347,20 +400,16 @@ class VoiceEngine {
       return;
     }
     const session = this.beginSpeech();
-    const profileId = voiceStore.getState().voiceProfileId;
-
-    if (profileId) {
-      try {
-        const buffer = await synthesizeVoice(cleanText, profileId);
-        if (session !== this.speechSessionId) return;
-        await this.playClonedAudioBuffer(buffer, session);
-        return;
-      } catch (error) {
-        if (session !== this.speechSessionId) return;
-        voiceStore.setVoiceFallbackNotice(error.code === 'VOICE_PROVIDER_NOT_CONFIGURED'
-          ? 'Motor de clonagem não configurado. A voz do navegador foi usada.'
-          : 'Motor de clonagem indisponível. A voz do navegador foi usada.');
-      }
+    try {
+      const buffer = await synthesizeVoice(cleanText);
+      if (session !== this.speechSessionId) return;
+      await this.playClonedAudioBuffer(buffer, session);
+      return;
+    } catch (error) {
+      if (session !== this.speechSessionId) return;
+      voiceStore.setVoiceFallbackNotice(error.code === 'VOICE_PROVIDER_NOT_CONFIGURED'
+        ? 'Síntese Gemini indisponível. A voz do navegador foi utilizada.'
+        : 'Não foi possível sintetizar no servidor. A voz do navegador foi utilizada.');
     }
 
     if (session !== this.speechSessionId) return;

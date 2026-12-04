@@ -19,8 +19,6 @@ def test_openapi_declares_typed_success_responses_for_existing_api():
         ("/api/knowledge/documents", "get", "KnowledgeDocumentsResponse"),
         ("/api/knowledge/documents", "post", "KnowledgeUploadResponse"),
         ("/api/knowledge/documents/{doc_id}", "delete", "KnowledgeDeleteResponse"),
-        ("/api/auth/register", "post", "AuthSessionResponse"),
-        ("/api/auth/login", "post", "AuthSessionResponse"),
         ("/api/auth/me", "get", "UserEnvelope"),
         ("/api/auth/profiles", "get", "ProfilesEnvelope"),
         ("/api/profile/{user_id}", "get", "ProfileEnvelope"),
@@ -31,13 +29,19 @@ def test_openapi_declares_typed_success_responses_for_existing_api():
 
     for path, method, model_name in expected:
         operation = paths[path][method]
-        success_code = "201" if (path, method) == ("/api/auth/register", "post") else "200"
-        response_schema = operation["responses"][success_code]["content"]["application/json"]["schema"]
+        response_schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
         if model_name == "AgentCatalogItem":
             assert response_schema["type"] == "array"
             assert response_schema["items"]["$ref"].endswith("/AgentCatalogItem")
         else:
             assert response_schema["$ref"].endswith(f"/{model_name}")
+
+
+def test_custom_password_and_bearer_session_endpoints_are_not_exposed():
+    paths = app.openapi()["paths"]
+    assert "/api/auth/register" not in paths
+    assert "/api/auth/login" not in paths
+    assert "/api/auth/me" in paths
 
 
 def test_openapi_documents_request_schemas_and_bearer_requirements():

@@ -24,7 +24,7 @@ def test_private_voice_routes_require_bearer_auth():
     client = TestClient(app)
     assert client.get("/api/voice/profiles").status_code == 401
     assert client.post("/api/voice/synthesize", json={"text": "Olá"}).status_code == 401
-    assert client.post("/api/voice/transcribe").status_code == 401
+    assert client.post("/api/voice/transcribe", files={"audio": ("sample.webm", b"audio", "audio/webm")}).status_code == 401
 
 
 def test_voice_status_does_not_expose_secrets():

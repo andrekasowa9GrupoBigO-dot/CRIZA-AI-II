@@ -1,5 +1,5 @@
 import './auth.css';
-import { registerAccount, loginAccount, loginWithGoogleSimulated } from '../../services/api/authService.js';
+import { registerAccount, loginAccount, loginWithGoogleSimulated } from '../../services/api/supabaseAuthService.js';
 import { authStore } from '../../stores/auth/authStore.js';
 
 const GOOGLE_ACCOUNTS = [
@@ -306,6 +306,10 @@ export default function renderAuth(rootElement) {
     let succeeded = false;
     try {
       const response = mode === 'register' ? await registerAccount(payload) : await loginAccount(payload);
+      if (response?.pending_confirmation) {
+        showError(response.message || 'Confirme o seu endereço de e-mail para concluir o registo.');
+        return;
+      }
       succeeded = true;
       startSession(response);
     } catch (error) {
@@ -339,8 +343,12 @@ export default function renderAuth(rootElement) {
   rootElement.querySelectorAll('[data-google-account]').forEach((button) => {
     button.addEventListener('click', async () => {
       const account = GOOGLE_ACCOUNTS[Number(button.dataset.googleAccount)];
-      const response = await loginWithGoogleSimulated(account);
-      startSession(response);
+      try {
+        await loginWithGoogleSimulated(account);
+      } catch (error) {
+        googleError.textContent = error?.message || 'Não foi possível iniciar a autenticação Google.';
+        googleError.hidden = false;
+      }
     });
   });
 
@@ -354,7 +362,11 @@ export default function renderAuth(rootElement) {
       return;
     }
     googleError.hidden = true;
-    const response = await loginWithGoogleSimulated({ name, email });
-    startSession(response);
+    try {
+      await loginWithGoogleSimulated({ name, email });
+    } catch (error) {
+      googleError.textContent = error?.message || 'Não foi possível iniciar a autenticação Google.';
+      googleError.hidden = false;
+    }
   });
 }

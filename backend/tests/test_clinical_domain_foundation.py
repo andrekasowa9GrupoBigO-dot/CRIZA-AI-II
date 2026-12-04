@@ -15,7 +15,7 @@ from app.db.models import (
     ClinicalResponse,
     ClinicalSession,
 )
-from app.schemas.clinical import (
+from app.clinical_schemas import (
     ClinicalAssessmentResult,
     ClinicalCaseWeights,
     ClinicalSessionCreate,

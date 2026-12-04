@@ -1,7 +1,7 @@
 # CRIZA AI — C1: Plano de migração e domínio de Casos Clínicos
 
-**Estado:** proposta técnica para revisão  
-**Branch:** `feature/phase-c1-clinical-cases`  
+**Estado:** implementação consolidada em PR #19 — CI verde  
+**Branch:** `feature/c1-complete-clinical-flow`  
 **Base:** `main` — commit `cf20795bde11e85e5e141ffd99fd0d38fda570b4`  
 **Âmbito:** definir a implementação do domínio clínico no FastAPI, preservando o comportamento funcional do frontend e os dados legados até existir migração validada.
 
@@ -172,6 +172,9 @@ C1 só estará concluída quando o fluxo clínico ponta a ponta estiver disponí
 - O auditor não altera ficheiros, não importa sessões e não associa utilizadores automaticamente.
 - O cutover/importação permanece bloqueado até existir backup verificável e mapeamento explícito entre utilizadores legados e contas autenticadas. Esta é uma salvaguarda deliberada, não uma migração presumida.
 
-### Validação pendente
-- CI e testes de integração com PostgreSQL devem confirmar os novos caminhos antes do merge.
-- O ambiente remoto de produção e o ficheiro runtime ignorado `clinical_state.json` não são acessíveis pelo repositório; não se declara migração de dados concluída sem esses artefactos.
+### Validação executada
+- CI GitHub Actions: **Frontend tests + build aprovados**.
+- CI GitHub Actions: **Python compileall + pytest aprovados**.
+- Testes novos cobrem registo das rotas C1.3, contratos com rejeição de campos de proprietário e determinismo da avaliação objectiva.
+- A migração física dos dados runtime não foi executada: o ficheiro `clinical_state.json` é ignorado/não versionado e não está disponível no repositório. O auditor read-only está pronto para gerar o inventário e checksum no ambiente que contém o ficheiro.
+- A reconciliação de identidade continua obrigatoriamente manual e explícita; nenhum utilizador legado é associado a uma conta por inferência.

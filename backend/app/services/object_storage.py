@@ -9,8 +9,18 @@ class MediaStorageError(RuntimeError):
     pass
 
 
+def _is_hosted_environment() -> bool:
+    return settings.environment.strip().lower() in {"production", "preview", "staging"}
+
+
 def _backend() -> str:
-    return "s3" if settings.object_storage_endpoint.strip() else "local"
+    if settings.object_storage_endpoint.strip():
+        return "s3"
+    if _is_hosted_environment():
+        raise MediaStorageError(
+            "Armazenamento persistente não configurado. Configure o Supabase Storage S3 antes de aceitar uploads."
+        )
+    return "local"
 
 
 def _local_path(storage_key: str) -> Path:
@@ -68,6 +78,10 @@ def _get_sync(storage_key: str, backend: str) -> bytes:
         if backend == "s3":
             response = _s3_client().get_object(Bucket=settings.object_storage_bucket, Key=storage_key)
             return response["Body"].read(settings.media_max_file_bytes + 1)
+        if _is_hosted_environment():
+            raise MediaStorageError(
+                "Este ficheiro foi guardado em armazenamento local não persistente e não está disponível no ambiente hospedado."
+            )
         path = _local_path(storage_key)
         with path.open("rb") as handle:
             return handle.read(settings.media_max_file_bytes + 1)
@@ -82,6 +96,10 @@ def _delete_sync(storage_key: str, backend: str) -> None:
         if backend == "s3":
             _s3_client().delete_object(Bucket=settings.object_storage_bucket, Key=storage_key)
         else:
+            if _is_hosted_environment():
+                raise MediaStorageError(
+                    "O ficheiro pertence a armazenamento local não persistente e não pode ser gerido neste ambiente."
+                )
             _local_path(storage_key).unlink(missing_ok=True)
     except MediaStorageError:
         raise

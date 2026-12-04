@@ -31,3 +31,31 @@
 ## Risco controlado
 
 O Express permanece intacto e continua a ser o servidor legado activo. Não remover dados JSON, rotas ou agentes existentes antes da migração e verificação. Esta fase ainda precisa de validação num ambiente PostgreSQL real.
+
+
+## Fase D2 — Fecho arquitectural (em implementação)
+
+**Branch:** `phase-d2/fastapi-architectural-closure`
+
+### Implementado nesta branch
+- API de conhecimento protegida por autenticação Bearer.
+- Upload da biblioteca alinhado com `POST /api/knowledge/documents`; título editorial aceite pelo backend.
+- Documentos RAG associados ao utilizador proprietário, mantendo documentos globais legados legíveis.
+- Pesquisa executada pelos agentes limitada a documentos globais e aos documentos do próprio estudante.
+- Migrações Alembic `0007_knowledge_document_owner` e `0008_agent_feedback_owner`.
+- API FastAPI `/api/training/*`: estatísticas, ingestão de texto/PDF, listagem, eliminação e feedback.
+- Feedback de agentes associado ao utilizador autenticado.
+- Frontend da biblioteca e do módulo de formação envia token Bearer.
+- Testes de contrato/autenticação para a API de formação e conhecimento.
+- Architecture CI configurado para também observar pushes em branches `phase-d2/**`.
+
+### Validação ainda pendente
+- Executar testes Python e build frontend em CI; não foi localizado qualquer workflow run para esta branch.
+- Aplicar as migrações numa instância PostgreSQL/pgvector real.
+- Testar ingestão e pesquisa com credenciais Gemini reais.
+- Confirmar isolamento de dados em testes de integração com dois utilizadores.
+- Fechar a decisão sobre a rota legada de geração de tours 3D e confirmar se existe consumidor activo.
+- Confirmar a necessidade do helper WebSocket legado; o cliente multiagente actual usa HTTP FastAPI como fallback.
+- Migrar ou desactivar de forma controlada os restantes pontos de arranque Express. O Express ainda não foi removido.
+
+**Estado:** implementação parcial de D2; não pronta para merge na `main`.

@@ -16,6 +16,15 @@ class Settings(BaseSettings):
     ai_provider: str = "gemini"
     database_url: str = "postgresql+asyncpg://criza:criza_dev@localhost:5432/criza"
     redis_url: str = "redis://localhost:6379/0"
+    object_storage_endpoint: str = ""
+    object_storage_bucket: str = "criza-files"
+    object_storage_access_key: str = ""
+    object_storage_secret_key: str = ""
+    object_storage_region: str = "us-east-1"
+    media_storage_path: str = "./var/private-media"
+    media_max_file_bytes: int = 15728640
+    media_max_image_pixels: int = 25000000
+    media_max_pdf_pages: int = 50
     log_level: str = "INFO"
 
     model_config = SettingsConfigDict(

@@ -1,6 +1,6 @@
 # C2 — Integração de voz (STT/TTS)
 
-**Estado:** implementação consolidada na branch `feature/c2-voice-integration`; aguarda validação CI e revisão do PR.  
+**Estado:** integrada na `main` pelo PR #20 (commit `3668f9b8b7d6266d3927d84324c1edd7698ea3b8`). CI do PR aprovado; a validação real do fornecedor continua dependente da configuração de `GEMINI_API_KEY`.  
 **Backend de destino:** Python + FastAPI.  
 **Fornecedor:** Google Gemini, através do SDK já utilizado pelo backend.
 

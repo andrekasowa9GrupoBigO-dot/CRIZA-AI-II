@@ -5,13 +5,15 @@ handshake, avoiding bearer credentials in URL query strings and access logs.
 """
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.api.auth import current_user
 from app.db.session import AsyncSessionLocal
 from app.repositories.conversations import save_exchange
 from app.services.knowledge import KnowledgeServiceError, retrieve_knowledge
-from app.agents.graph import criza_graph
+from app.agents.graph import SPECIALISTS, criza_graph
 from app.core.model_gateway import ModelUnavailableError
 
 
@@ -22,7 +24,11 @@ router = APIRouter(prefix="/ws", tags=["Realtime"])
 async def chat_websocket(websocket: WebSocket, conversation_id: str):
     await websocket.accept()
     try:
-        auth_frame = await websocket.receive_json()
+        try:
+            auth_frame = await asyncio.wait_for(websocket.receive_json(), timeout=10)
+        except (asyncio.TimeoutError, ValueError):
+            await websocket.close(code=4401, reason="Autenticação não recebida.")
+            return
         if not isinstance(auth_frame, dict) or auth_frame.get("type") != "auth":
             await websocket.close(code=4401, reason="Autenticação obrigatória.")
             return
@@ -82,7 +88,7 @@ async def chat_websocket(websocket: WebSocket, conversation_id: str):
                         "type": "agent",
                         "conversation_id": conversation_id,
                         "agent_id": primary_agent,
-                        "agent_name": primary_agent,
+                        "agent_name": SPECIALISTS.get(primary_agent, {}).get("label", primary_agent),
                     })
                     await websocket.send_json({
                         "type": "token",
@@ -94,7 +100,7 @@ async def chat_websocket(websocket: WebSocket, conversation_id: str):
                         "conversation_id": conversation_id,
                         "reply": response_text,
                         "agent_id": primary_agent,
-                        "agent_name": primary_agent,
+                        "agent_name": SPECIALISTS.get(primary_agent, {}).get("label", primary_agent),
                         "sources": [],
                         "disclaimer": "Resposta para fins educativos; não substitui avaliação clínica.",
                     })

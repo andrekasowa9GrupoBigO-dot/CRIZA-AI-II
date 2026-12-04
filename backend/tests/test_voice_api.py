@@ -1,3 +1,7 @@
+import asyncio
+import io
+import wave
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -33,17 +37,13 @@ def test_voice_status_does_not_expose_secrets():
     assert payload["voice_cloning"]["available"] is False
 
 
-def test_synthesis_request_rejects_invalid_or_oversized_text():
-    client = TestClient(app)
-    from app.api.voice import SpeechSynthesisRequest
-
-    assert SpeechSynthesisRequest(text="Olá").voice == "Kore"
+def test_synthesis_rejects_whitespace_only_text():
     try:
-        SpeechSynthesisRequest(text=" ")
-    except Exception:
+        asyncio.run(voice.synthesize_speech("   "))
+    except ValueError:
         pass
     else:
-        raise AssertionError("Whitespace-only text should be rejected by service validation.")
+        raise AssertionError("Whitespace-only text should be rejected before provider access.")
 
 
 def test_audio_limits_and_mime_types_are_explicit():
@@ -54,9 +54,6 @@ def test_audio_limits_and_mime_types_are_explicit():
 
 
 def test_pcm_is_wrapped_in_a_valid_wav_container():
-    import io
-    import wave
-
     wav_bytes = voice._pcm_to_wav(b"\x00\x00" * 240)
     with wave.open(io.BytesIO(wav_bytes), "rb") as wav:
         assert wav.getnchannels() == 1

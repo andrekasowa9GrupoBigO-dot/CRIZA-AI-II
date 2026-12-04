@@ -137,7 +137,7 @@ async def case_details(db: AsyncSession, user: UserAccount, case_id: str) -> dic
             ClinicalBookmark.owner_user_id == user.id, ClinicalBookmark.case_id == case.id
         )
     )
-    return {"case": {
+    return {
         "id": case.legacy_case_id, "code": case.code, "title": case.title,
         "specialty": case.specialty, "difficulty": case.difficulty,
         "estimatedMinutes": data.get("estimatedMinutes", 20),
@@ -151,7 +151,9 @@ async def case_details(db: AsyncSession, user: UserAccount, case_id: str) -> dic
             "category": ex.get("category"), "purpose": ex.get("purpose"), "cost": ex.get("cost")}
             for ex in exams],
         "bookmarked": bookmark.scalar_one_or_none() is not None,
-    }}
+        "challengeMinutes": int(data.get("challengeMinutes") or data.get("estimatedMinutes") or 20),
+        "weights": version.weights or {},
+    }
 
 
 async def create_session(db: AsyncSession, user: UserAccount, payload) -> dict:

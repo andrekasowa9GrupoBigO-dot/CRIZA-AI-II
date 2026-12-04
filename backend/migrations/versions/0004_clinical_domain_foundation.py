@@ -52,8 +52,22 @@ def upgrade() -> None:
         "fk_clinical_case_catalog_current_version",
         "clinical_case_catalog", "clinical_case_versions",
         ["current_version_id"], ["id"], ondelete="SET NULL",
-        use_alter=True,
     )
+
+    op.execute("""
+    CREATE FUNCTION prevent_clinical_case_version_mutation()
+    RETURNS trigger AS $
+    BEGIN
+        RAISE EXCEPTION 'Clinical case versions are immutable; create a new version instead.'
+            USING ERRCODE = '55000';
+    END;
+    $ LANGUAGE plpgsql;
+    """)
+    op.execute("""
+    CREATE TRIGGER trg_clinical_case_versions_immutable
+    BEFORE UPDATE OR DELETE ON clinical_case_versions
+    FOR EACH ROW EXECUTE FUNCTION prevent_clinical_case_version_mutation();
+    """)
 
     op.create_table(
         "clinical_student_sessions",
@@ -150,6 +164,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS trg_clinical_case_versions_immutable ON clinical_case_versions")
+    op.execute("DROP FUNCTION IF EXISTS prevent_clinical_case_version_mutation()")
     op.drop_index("ix_clinical_student_bookmarks_owner", table_name="clinical_student_bookmarks")
     op.drop_table("clinical_student_bookmarks")
     op.drop_table("clinical_student_feedback")

@@ -885,7 +885,7 @@ export default function render(root) {
 
     /* ── Three.js ─────────────────────────────────────────────────────── */
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -996,19 +996,31 @@ export default function render(root) {
 
     function _registerMesh(mesh, url) {
       if (!mesh || !mesh.isMesh) return;
-      const sub = _subsystemForUrl(url);
+      const extras = mesh.userData || {};
+      const rawName = String(extras.source_name || extras.name_en || extras.anatomy_name || mesh.name || 'Estrutura').trim();
+      const indexedEntry = [..._candidateKeys(rawName), ..._candidateKeys(mesh.name)]
+        .map((key) => state.indexByName.get(key))
+        .find(Boolean);
+      const sourceName = String(
+        extras.source_name || extras.name_en || extras.anatomy_name || indexedEntry?.name_en || rawName
+      ).trim();
+      const moduleGroup = String(indexedEntry?.module || '').split('/')[0].toLowerCase();
+      const declaredGroup = String(extras.system_subsystem || extras.subsystem || moduleGroup || '').toLowerCase();
+      const sub = FILES_BY_GROUP[declaredGroup] ? declaredGroup : _subsystemForUrl(url);
+      mesh.name = sourceName;
       mesh.userData.subsystem = sub;
-      mesh.userData.isFascia = /fascia|tendon|aponeurosis|retinaculum/i.test(mesh.name);
+      mesh.userData.sourceName = sourceName;
+      mesh.userData.isFascia = /fascia|tendon|aponeurosis|retinaculum/i.test(sourceName);
       if (!mesh.userData.originalMaterial) mesh.userData.originalMaterial = _cloneMaterial(mesh.material);
-      const systemId = classifyAnatomyStructure(sub, mesh.name) || sub;
+      const systemId = classifyAnatomyStructure(sub, sourceName) || sub;
       mesh.userData.systemId = systemId;
-      const spec = _material(systemId, mesh.name);
+      const spec = _material(systemId, sourceName);
       mesh.material = spec.material.clone();
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = 0; });
       mesh.visible = true;
       state.meshes.push(mesh);
-      _candidateKeys(mesh.name).forEach((k) => { if (!state.meshByName.has(k)) state.meshByName.set(k, mesh); });
+      _candidateKeys(sourceName).forEach((k) => { if (!state.meshByName.has(k)) state.meshByName.set(k, mesh); });
     }
 
     function _registerCompleteMesh(mesh) {
@@ -1097,11 +1109,7 @@ export default function render(root) {
     async function addModel(url) {
       if (state.loaded.has(url)) return true;
       try {
-        if (!(await _isValidBinaryAsset(url))) {
-          console.warn('[Lab] Ficheiro de modelo indisponível:', url);
-          return false;
-        }
-        const gltf = await new Promise((resolve, reject) => {
+          const gltf = await new Promise((resolve, reject) => {
           loader.load(url, resolve, (xhr) => {
             if (xhr.total) _setProgress(Math.round((xhr.loaded / xhr.total) * 100), 'A carregar anatomia...');
           }, reject);

@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api"
     cors_origins: str = "https://criza-frontend.vercel.app,https://criza-frontend-git-main-andrekasowa9-4707s-projects.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_tts_model: str = "gemini-2.5-flash-tts"
     embedding_model: str = "gemini-embedding-001"
     knowledge_ingest_api_key: str = ""

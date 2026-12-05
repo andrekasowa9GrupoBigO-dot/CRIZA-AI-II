@@ -107,7 +107,7 @@ async def semantic_master_plan(state: CRIZAState) -> dict:
     prompt = (
         "Escolhe entre 1 e 3 agentes que melhor respondem à intenção académica, "
         "considerando a pergunta actual, histórico e contexto, não apenas palavras-chave. "
-        "Devolve exclusivamente JSON: {\\"agents\\":[\\"id\\"]}. "
+        'Devolve exclusivamente JSON: {"agents":["id"]}. '
         "IDs permitidos: " + ", ".join(SPECIALISTS) + ". "
         "Tutor: dúvidas gerais; research: evidência científica; anatomy: estruturas e função; "
         "clinical_skills: anamnese/exame; pharmacology: medicamentos; obstetrics: saúde materna; "

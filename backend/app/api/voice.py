@@ -4,7 +4,6 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.auth import current_user
-from app.core.config import settings
 from app.db.models import UserAccount
 from app.services.voice import (
     MAX_AUDIO_BYTES,

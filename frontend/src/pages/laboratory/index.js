@@ -2163,9 +2163,6 @@ export default function render(root) {
       overlay.style.display = 'none';
       if (!state.running) state.running = true;
       invalidate();
-      if (!completeLoaded && results.some((r) => r.status === 'rejected' || r.value === false)) {
-        console.warn('[Lab] Alguns modelos não foram carregados.');
-      }
     })();
 
     return () => {

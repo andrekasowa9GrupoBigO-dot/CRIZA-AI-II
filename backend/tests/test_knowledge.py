@@ -30,3 +30,16 @@ def test_extract_text_rejects_empty_document():
         assert "não contém texto" in str(exc)
     else:
         raise AssertionError("Era esperada uma KnowledgeServiceError")
+
+
+def test_all_twelve_frontend_specialists_are_supported_by_the_graph():
+    from app.agents.graph import SPECIALISTS, master_plan
+
+    expected = {
+        "tutor", "research", "anatomy", "clinical_skills", "pharmacology",
+        "obstetrics", "pathology", "clinical_reasoning", "visualization_3d",
+        "vision", "voice", "automation_memory",
+    }
+    assert set(SPECIALISTS) == expected
+    for agent_name in expected:
+        assert master_plan({"target_agent": agent_name}) == {"plan": [agent_name]}

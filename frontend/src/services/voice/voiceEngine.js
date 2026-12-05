@@ -408,7 +408,7 @@ class VoiceEngine {
     } catch (error) {
       if (session !== this.speechSessionId) return;
       voiceStore.setVoiceFallbackNotice(error.code === 'VOICE_PROVIDER_NOT_CONFIGURED'
-        ? 'Síntese Gemini indisponível. A voz do navegador foi utilizada.'
+        ? 'Síntese do fornecedor de voz indisponível. A voz do navegador foi utilizada.'
         : 'Não foi possível sintetizar no servidor. A voz do navegador foi utilizada.');
     }
 

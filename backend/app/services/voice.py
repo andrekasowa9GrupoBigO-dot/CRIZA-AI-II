@@ -173,7 +173,7 @@ def _synthesize_elevenlabs_sync(text: str) -> bytes:
             raise VoiceProviderUnavailable(
                 "O Voice ID ou o modelo ElevenLabs não foi encontrado ou não está acessível à conta."
             )
-        if response.is_error:
+        if response.status_code >= 400:
             try:
                 detail = response.json().get("detail", {})
                 if not isinstance(detail, dict):

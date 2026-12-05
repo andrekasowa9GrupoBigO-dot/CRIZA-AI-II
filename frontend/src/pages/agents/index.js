@@ -337,7 +337,7 @@ export default function renderAgents(rootElement) {
               <div class="holo-agent-card__art">${agentIcon(agent.key)}</div>
               <h3>${escapeHtml(agent.label)}</h3>
               <p>${escapeHtml(agent.subtitle)}</p>
-              <div class="holo-agent-card__metrics"><span><strong data-metric-chunks="${agent.key}">${valueOrZero(data.chunks)}</strong> Docs</span><span><strong data-metric-feedback="${agent.key}">${feedbackCount(data)}</strong> Avaliações</span></div>
+              <div class="holo-agent-card__metrics"><span><strong data-metric-documents="${agent.key}">${valueOrZero(data.documents)}</strong> Documentos</span><span><strong data-metric-chunks="${agent.key}">${valueOrZero(data.chunks)}</strong> Blocos</span></div>
               <div class="holo-agent-card__actions">
                 <button class="holo-card-btn holo-card-btn--accent" type="button" data-open-agent="${agent.key}">▶ Abrir</button>
                 <button class="holo-card-btn" type="button" data-train-agent="${agent.key}">Treinar</button>
@@ -354,6 +354,7 @@ export default function renderAgents(rootElement) {
     if (!agent) return;
     const category = CATEGORIES[agent.category];
     const data = statsByAgent[agent.key] || {};
+    const documents = valueOrZero(data.documents);
     const chunks = valueOrZero(data.chunks);
     const feedback = feedbackCount(data);
     const percent = trainingLevel(chunks, feedback);
@@ -367,8 +368,8 @@ export default function renderAgents(rootElement) {
       <div class="inspector-art cat-${agent.category}" style="--agent-color:${category.color}">${agentIcon(agent.key)}</div>
       <p class="inspector-description">${escapeHtml(agent.description)}</p>
       <div class="inspector-metrics">
-        <div class="inspector-metric"><span>Documentos</span><strong>${chunks}</strong></div>
-        <div class="inspector-metric"><span>Avaliações</span><strong>${feedback}</strong></div>
+        <div class="inspector-metric"><span>Documentos</span><strong>${documents}</strong></div>
+        <div class="inspector-metric"><span>Blocos indexados</span><strong>${chunks}</strong></div>
       </div>
       <div class="inspector-block">
         <h3>Exemplos de Perguntas</h3>
@@ -563,11 +564,11 @@ export default function renderAgents(rootElement) {
           ? 'Armazenamento local (JSON)'
           : 'Backend indisponível';
       globalInfo.dataset.storage = backend;
-      globalInfo.textContent = `Base Global: ${valueOrZero(globalData.chunks)} documentos • ${feedbackCount(globalData)} avaliações`;
+      globalInfo.textContent = `Base Global: ${valueOrZero(globalData.documents)} documentos • ${valueOrZero(globalData.chunks)} blocos`;
     } catch (_) {
       statsByAgent = {};
       globalInfo.dataset.storage = 'Backend indisponível';
-      globalInfo.textContent = 'Base Global: 0 documentos • 0 avaliações';
+      globalInfo.textContent = 'Base Global: 0 documentos • 0 blocos';
     }
     globalInfo.hidden = false;
     renderGrid();
@@ -578,7 +579,7 @@ export default function renderAgents(rootElement) {
     button.disabled = true;
     setProgress(0, 'A preparar indexação...');
     try {
-      const result = await operation(setProgress);
+      const result = await operation(({ percent, label } = {}) => setProgress(percent ?? 0, label));
       const chunks = valueOrZero(result?.chunks);
       setProgress(100, `Concluído! ${chunks} ${chunks === 1 ? 'bloco adicionado' : 'blocos adicionados'}.`);
       await new Promise((resolve) => setTimeout(resolve, 1500));

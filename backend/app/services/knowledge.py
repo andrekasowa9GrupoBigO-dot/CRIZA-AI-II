@@ -143,7 +143,8 @@ async def ingest_document(
 
 
 async def retrieve_knowledge(
-    db: AsyncSession, query: str, *, top_k: int = 5
+    db: AsyncSession, query: str, *, top_k: int = 5,
+    agent_name: str | None = None,
 ) -> list[dict[str, Any]]:
     vector = await embed_text(query, task_type="RETRIEVAL_QUERY")
     distance = KnowledgeChunk.embedding.cosine_distance(vector)
@@ -154,13 +155,15 @@ async def retrieve_knowledge(
             KnowledgeChunk.chunk_index,
             KnowledgeDocument.title,
             KnowledgeDocument.category,
+            KnowledgeChunk.agent_name,
             distance.label("distance"),
         )
         .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
         .where(KnowledgeChunk.embedding.is_not(None))
-        .order_by(distance)
-        .limit(max(1, min(top_k, 10)))
     )
+    if agent_name:
+        statement = statement.where(KnowledgeChunk.agent_name.in_([agent_name, "global"]))
+    statement = statement.order_by(distance).limit(max(1, min(top_k, 10)))
     result = await db.execute(statement)
     return [
         {
@@ -169,6 +172,7 @@ async def retrieve_knowledge(
             "chunk_index": row.chunk_index,
             "title": row.title,
             "category": row.category,
+            "agent_name": row.agent_name,
             "similarity": round(1 - float(row.distance), 4),
         }
         for row in result

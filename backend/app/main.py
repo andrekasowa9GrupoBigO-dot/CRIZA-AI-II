@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.agents import router as agents_router, chat_router
 from app.api.conversations import router as conversations_router
-from app.api.knowledge import router as knowledge_router
+from app.api.knowledge import router as knowledge_router, training_router
 from app.api.auth import router as auth_router, profile_router
 from app.api.clinical import router as clinical_router
 from app.api.voice import router as voice_router
@@ -16,6 +16,7 @@ app.include_router(agents_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(conversations_router, prefix="/api")
 app.include_router(knowledge_router, prefix="/api")
+app.include_router(training_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(profile_router, prefix="/api")
 app.include_router(clinical_router, prefix="/api")

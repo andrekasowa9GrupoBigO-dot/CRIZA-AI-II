@@ -2054,3 +2054,13 @@ executar testes de API com `fastapi.testclient.TestClient`.
 - **Arquitectura modular**: `frontend/src/pages/landing/index.js`, `frontend/src/pages/landing/landing.css`, `frontend/src/pages/landing/data/landingContent.js` e recursos visuais dedicados em `frontend/public/assets/landing/` (`criza-hero-core.jpg`, `criza-lab-3d.jpg`, `criza-assistant-core.jpg`).
 - **14 secções implementadas com rigor funcional**: Navbar translúcida com menu mobile e botões adaptativos (acesso directo ao Dashboard quando autenticado), Hero com esfera tecnológica CRIZA AI, Sobre a CRIZA AI, Arquitectura Multiagente interactiva (Coordenador Clínico + 12 especialistas reais de `server/agents.js`), Laboratório Anatómico 3D (9 sistemas Z-Anatomy / 12 modelos `.glb` e cortes Axial/Sagital/Coronal), Simulador de Casos Clínicos interactivo com aviso educativo explícito, Academia Médica (6 trilhas reais, flashcards, quizzes e plano de estudo), Biblioteca Médica RAG, Assistente Inteligente (texto/voz/histórico/anexos), Como Funciona (4 passos), Para Quem É, FAQ expansível (8 perguntas), Chamada Final e Footer com modais de Privacidade e Termos de Utilização.
 - **Integração de rotas (`routes.js`, `router.js`, `auth/index.js`)**: `/` apresenta a Landing Page a visitantes não autenticados e mantém o Dashboard para utilizadores com sessão activa; `/login` e `/register` abrem directamente o modo correspondente no ecrã de entrada.
+
+## Treinamento funcional dos 12 agentes (CONCLUÍDO — validação de produção pendente)
+
+- Corrigido o contrato de `GET /api/training/stats`: agora devolve `by_agent`, contagem real de documentos e blocos por agente e identificação do armazenamento PostgreSQL + pgvector, compatível com a página Agentes.
+- Corrigido o callback de progresso do modal de treinamento: a interface passa a consumir o formato real `{ percent, label }` emitido pela API de indexação.
+- Cartões e painel de detalhe distinguem documentos de blocos indexados, sem apresentar blocos como documentos.
+- O serviço RAG aceita escopo por agente e inclui sempre a base global; o conhecimento indexado para um especialista deixa de ser misturado com o de outros especialistas quando esse agente é seleccionado.
+- O Coordenador e o grafo LangGraph passam a reconhecer os 12 IDs usados pelo frontend, com instruções especializadas para Obstetrícia, Patologia, Raciocínio Clínico, Visualização 3D, Visão, Voz e Memória/Automação.
+- Endpoints de indexação continuam protegidos pela sessão Supabase; não foi criada uma via de autenticação paralela nem uma migração de base de dados.
+- Validação CI: build e testes do frontend aprovados; verificações Python em execução no momento do registo. A confirmação de indexação real em produção permanece pendente.

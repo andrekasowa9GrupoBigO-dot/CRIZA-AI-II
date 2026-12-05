@@ -12,6 +12,8 @@ from app.services.voice import (
     provider_status,
     synthesize_speech,
     transcribe_audio,
+    tts_media_type,
+    tts_provider_name,
 )
 
 router = APIRouter(prefix="/voice", tags=["Voice"])
@@ -21,7 +23,7 @@ class SpeechSynthesisRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=5000)
     language: str = Field(default="pt-PT", max_length=12)
-    voice: str = Field(default="Kore", pattern="^[A-Za-z0-9_-]{1,40}$")
+    voice: str = Field(default="Kore", pattern="^[A-Za-z0-9_-]{1,80}$")
 
 
 class SpeechTranscriptionResponse(BaseModel):
@@ -37,7 +39,6 @@ async def get_voice_status():
 
 @router.get("/profiles")
 async def get_voice_profiles(_user: UserAccount = Depends(current_user)):
-    # Personal voice profiles are deliberately disabled in C2.
     return {"profiles": [], "voice_cloning_enabled": False}
 
 
@@ -45,7 +46,7 @@ async def get_voice_profiles(_user: UserAccount = Depends(current_user)):
 async def clone_voice_profile(_user: UserAccount = Depends(current_user)):
     raise HTTPException(
         status_code=status.HTTP_410_GONE,
-        detail="A clonagem de voz está desactivada. C2 disponibiliza apenas STT/TTS padrão.",
+        detail="A clonagem de voz está desactivada. O CRIZA utiliza vozes padrão dos fornecedores.",
     )
 
 
@@ -84,10 +85,11 @@ async def synthesize(
 ):
     try:
         audio = await synthesize_speech(payload.text, payload.voice, payload.language)
-        return Response(content=audio, media_type="audio/wav", headers={
+        provider = tts_provider_name()
+        media_type = tts_media_type()
+        return Response(content=audio, media_type=media_type, headers={
             "Cache-Control": "no-store",
-            "X-Voice-Provider": "gemini",
-            "X-Audio-Sample-Rate": "24000",
+            "X-Voice-Provider": provider,
         })
     except VoiceProviderUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

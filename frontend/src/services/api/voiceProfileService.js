@@ -26,7 +26,7 @@ export async function getVoiceStatus() {
   return response.json();
 }
 
-// Voice cloning is intentionally disabled in C2.
+// Voice cloning is intentionally disabled.
 export async function cloneVoiceProfile() {
   throw new Error('A clonagem de voz está desactivada nesta versão.');
 }

@@ -1,8 +1,9 @@
-"""Gemini-backed speech services for the authenticated voice API."""
+"""Speech-to-text (Gemini) and configurable text-to-speech services."""
 import asyncio
 import io
 import wave
 
+import httpx
 from google import genai
 from google.genai import types
 
@@ -16,32 +17,58 @@ SUPPORTED_AUDIO_TYPES = {
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
 MAX_TTS_CHARACTERS = 5000
 MAX_TTS_BYTES = 8000
+ELEVENLABS_BASE_URL = "https://api.elevenlabs.io/v1"
 
 
 class VoiceProviderUnavailable(RuntimeError):
     pass
 
 
+def _tts_provider() -> str:
+    provider = (settings.voice_tts_provider or "elevenlabs").strip().lower()
+    return provider if provider in {"elevenlabs", "gemini"} else "elevenlabs"
+
+
+def _elevenlabs_configured() -> bool:
+    return bool(settings.elevenlabs_api_key.strip() and settings.elevenlabs_voice_id.strip())
+
+
+def _gemini_configured() -> bool:
+    return bool(settings.gemini_api_key.strip())
+
+
 def provider_status() -> dict:
-    configured = bool(settings.gemini_api_key.strip())
+    provider = _tts_provider()
+    tts_configured = _elevenlabs_configured() if provider == "elevenlabs" else _gemini_configured()
+    tts_model = settings.elevenlabs_model_id if provider == "elevenlabs" else settings.gemini_tts_model
     return {
-        "provider": "gemini",
-        "configured": configured,
-        "stt": {"available": configured, "model": settings.gemini_model},
+        "provider": provider,
+        "configured": tts_configured,
+        "stt": {"provider": "gemini", "available": _gemini_configured(), "model": settings.gemini_model},
         "tts": {
-            "available": configured,
-            "model": settings.gemini_tts_model,
-            "format": "audio/wav",
+            "provider": provider,
+            "available": tts_configured,
+            "model": tts_model,
+            "voice_configured": bool(settings.elevenlabs_voice_id.strip()) if provider == "elevenlabs" else True,
+            "format": "audio/mpeg" if provider == "elevenlabs" else "audio/wav",
         },
         "browser_fallback": {"stt": True, "tts": True},
-        "voice_cloning": {"available": False, "reason": "Not enabled in C2."},
+        "voice_cloning": {"available": False, "reason": "Voice cloning is disabled."},
     }
+
+
+def tts_provider_name() -> str:
+    return _tts_provider()
+
+
+def tts_media_type() -> str:
+    return "audio/mpeg" if _tts_provider() == "elevenlabs" else "audio/wav"
 
 
 def _client():
     api_key = settings.gemini_api_key.strip()
     if not api_key:
-        raise VoiceProviderUnavailable("O serviço de voz Gemini não está configurado.")
+        raise VoiceProviderUnavailable("O serviço de reconhecimento Gemini não está configurado.")
     return genai.Client(api_key=api_key)
 
 
@@ -86,7 +113,58 @@ def _pcm_to_wav(pcm: bytes, sample_rate: int = 24000) -> bytes:
     return output.getvalue()
 
 
-def _synthesize_sync(text: str, voice_name: str, language: str) -> bytes:
+def _synthesize_elevenlabs_sync(text: str) -> bytes:
+    api_key = settings.elevenlabs_api_key.strip()
+    voice_id = settings.elevenlabs_voice_id.strip()
+    if not api_key or not voice_id:
+        raise VoiceProviderUnavailable(
+            "ElevenLabs não está configurado. Defina ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID no ambiente do backend."
+        )
+
+    url = f"{ELEVENLABS_BASE_URL}/text-to-speech/{voice_id}"
+    headers = {"xi-api-key": api_key, "Accept": "audio/mpeg", "Content-Type": "application/json"}
+    payload = {
+        "text": text,
+        "model_id": settings.elevenlabs_model_id,
+        "voice_settings": {
+            "stability": 0.45,
+            "similarity_boost": 0.80,
+            "style": 0.25,
+            "use_speaker_boost": True,
+        },
+    }
+    try:
+        with httpx.Client(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
+            response = client.post(
+                url,
+                params={"output_format": "mp3_44100_128"},
+                headers=headers,
+                json=payload,
+            )
+        if response.status_code in (401, 403):
+            raise VoiceProviderUnavailable(
+                "A autenticação do ElevenLabs foi recusada. Verifique a credencial no ambiente do backend."
+            )
+        if response.status_code == 404:
+            raise VoiceProviderUnavailable(
+                "O Voice ID ou o modelo ElevenLabs não foi encontrado ou não está acessível à conta."
+            )
+        response.raise_for_status()
+    except VoiceProviderUnavailable:
+        raise
+    except httpx.TimeoutException as exc:
+        raise VoiceProviderUnavailable("O ElevenLabs demorou demasiado tempo a responder.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(f"ElevenLabs devolveu HTTP {exc.response.status_code}.") from exc
+    except httpx.HTTPError as exc:
+        raise VoiceProviderUnavailable("Não foi possível estabelecer ligação ao ElevenLabs.") from exc
+
+    if not response.content or not response.headers.get("content-type", "").lower().startswith("audio/"):
+        raise RuntimeError("O ElevenLabs não devolveu um ficheiro de áudio válido.")
+    return response.content
+
+
+def _synthesize_gemini_sync(text: str, voice_name: str, language: str) -> bytes:
     client = _client()
     response = client.models.generate_content(
         model=settings.gemini_tts_model,
@@ -96,9 +174,7 @@ def _synthesize_sync(text: str, voice_name: str, language: str) -> bytes:
             speech_config=types.SpeechConfig(
                 language_code=language,
                 voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name=voice_name
-                    )
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
                 )
             ),
         ),
@@ -111,6 +187,12 @@ def _synthesize_sync(text: str, voice_name: str, language: str) -> bytes:
             if data:
                 return _pcm_to_wav(data)
     raise RuntimeError("O fornecedor não devolveu áudio sintetizado.")
+
+
+def _synthesize_sync(text: str, voice_name: str, language: str) -> bytes:
+    if _tts_provider() == "elevenlabs":
+        return _synthesize_elevenlabs_sync(text)
+    return _synthesize_gemini_sync(text, voice_name, language)
 
 
 async def synthesize_speech(text: str, voice_name: str = "Kore", language: str = "pt-PT") -> bytes:

@@ -145,7 +145,7 @@ async def execute_specialist(agent_id: str, state: CRIZAState) -> tuple[str, str
         for item in knowledge
     ) or "Nenhum excerto relevante foi encontrado na base documental do CRIZA."
     history = context.get("history") or []
-    history_text = "\\n".join(
+    history_text = "\n".join(
         "{}: {}".format(item.get("role", "user"), str(item.get("content", ""))[:1800])
         for item in history[-12:] if isinstance(item, dict)
     ) or "Sem mensagens anteriores."

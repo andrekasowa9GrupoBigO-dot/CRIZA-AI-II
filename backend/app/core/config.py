@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     voice_tts_provider: str = "elevenlabs"
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = "OkCQEOXgnv10AKiuB1UY"
-    elevenlabs_model_id: str = "eleven_multilingual_v2"
+    elevenlabs_model_id: str = "eleven_v4"
     embedding_model: str = "gemini-embedding-001"
     knowledge_ingest_api_key: str = ""
     knowledge_max_file_bytes: int = 15728640

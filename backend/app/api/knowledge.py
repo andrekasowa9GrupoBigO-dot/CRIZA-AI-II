@@ -1,13 +1,14 @@
 import secrets
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.db.session import get_db, get_service_db
+from app.api.auth import current_user
 from app.db.models import KnowledgeChunk, KnowledgeDocument
 from app.schemas import (
     KnowledgeDeleteResponse, KnowledgeDocumentsResponse, KnowledgeSearchRequest,
@@ -96,3 +97,139 @@ async def delete_knowledge_document(doc_id: UUID, db: AsyncSession = Depends(get
     except Exception as exc:
         await db.rollback()
         raise HTTPException(status_code=503, detail="Não foi possível remover o documento.") from exc
+
+
+# Compatibility API used by the current Library interface.
+# All ingestion and mutation operations require a valid Supabase session.
+training_router = APIRouter(prefix="/training", tags=["RAG Training"])
+
+
+@training_router.post("/ingest-pdf")
+async def training_ingest_pdf(
+    file: UploadFile = File(...),
+    agent_name: str = Form(default="global"),
+    source_title: str = Form(default=""),
+    _user=Depends(current_user),
+    db: AsyncSession = Depends(get_service_db),
+):
+    filename = file.filename or "documento.pdf"
+    content = await file.read(settings.knowledge_max_file_bytes + 1)
+    await file.close()
+    try:
+        result = await ingest_document(
+            db, filename=filename, content=content,
+            category=agent_name or "global",
+            title=source_title.strip() or filename.rsplit(".", 1)[0],
+            agent_name=agent_name or "global",
+        )
+        return {
+            "source_title": result["source_title"],
+            "agent_name": result["agent_name"],
+            "chunks": result["chunks"],
+            "document_id": result["document_id"],
+        }
+    except KnowledgeServiceError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Falha ao processar e indexar o PDF.") from exc
+
+
+@training_router.post("/ingest-text")
+async def training_ingest_text(
+    payload: dict,
+    _user=Depends(current_user),
+    db: AsyncSession = Depends(get_service_db),
+):
+    source_title = str(payload.get("source_title") or "").strip()
+    content = str(payload.get("content") or "")
+    agent_name = str(payload.get("agent_name") or "global")
+    if not source_title or not content.strip():
+        raise HTTPException(status_code=422, detail="Título e conteúdo são obrigatórios.")
+    filename = source_title if source_title.lower().endswith((".txt", ".md")) else f"{source_title}.txt"
+    try:
+        result = await ingest_document(
+            db, filename=filename, content=content.encode("utf-8"),
+            category=agent_name, title=source_title, agent_name=agent_name,
+        )
+        return {
+            "source_title": result["source_title"],
+            "agent_name": result["agent_name"],
+            "chunks": result["chunks"],
+            "document_id": result["document_id"],
+        }
+    except KnowledgeServiceError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Falha ao processar e indexar o texto.") from exc
+
+
+@training_router.get("/documents")
+async def training_list_documents(
+    _user=Depends(current_user),
+    db: AsyncSession = Depends(get_service_db),
+):
+    try:
+        result = await db.execute(select(KnowledgeDocument).order_by(KnowledgeDocument.created_at.desc()))
+        documents = result.scalars().all()
+        items = []
+        for document in documents:
+            chunk_result = await db.execute(
+                select(KnowledgeChunk.text)
+                .where(KnowledgeChunk.document_id == document.id)
+                .order_by(KnowledgeChunk.chunk_index.asc())
+            )
+            chunks = list(chunk_result.scalars().all())
+            items.append({
+                "id": str(document.id),
+                "source_title": document.title,
+                "agent_name": document.category or "global",
+                "preview": chunks[0][:500] if chunks else "",
+                "chunks": chunks,
+                "chunk_count": document.chunk_count,
+                "created_at": document.created_at,
+            })
+        return {"documents": items}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Não foi possível listar os documentos da biblioteca.") from exc
+
+
+@training_router.delete("/documents")
+async def training_delete_document(
+    source_title: str,
+    agent_name: str = "global",
+    _user=Depends(current_user),
+    db: AsyncSession = Depends(get_service_db),
+):
+    try:
+        result = await db.execute(
+            select(KnowledgeDocument).where(
+                KnowledgeDocument.title == source_title,
+                KnowledgeDocument.category == agent_name,
+            )
+        )
+        document = result.scalar_one_or_none()
+        if document is None:
+            raise HTTPException(status_code=404, detail="Documento não encontrado.")
+        await db.execute(delete(KnowledgeChunk).where(KnowledgeChunk.document_id == document.id))
+        await db.delete(document)
+        await db.commit()
+        return {"status": "deleted", "source_title": source_title, "agent_name": agent_name}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        await db.rollback()
+        raise HTTPException(status_code=503, detail="Não foi possível remover o documento.") from exc
+
+
+@training_router.get("/stats")
+async def training_stats(
+    _user=Depends(current_user),
+    db: AsyncSession = Depends(get_service_db),
+):
+    documents = await db.scalar(select(func.count()).select_from(KnowledgeDocument)) or 0
+    chunks = await db.scalar(select(func.count()).select_from(KnowledgeChunk)) or 0
+    return {"documents": documents, "chunks": chunks}

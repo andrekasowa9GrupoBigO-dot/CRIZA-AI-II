@@ -1231,6 +1231,17 @@ export default function render(root) {
       return state.meshes.filter((mesh) => system.groups.includes(mesh.userData.subsystem));
     }
 
+    function _expectedStructureCount(id) {
+      const system = SYSTEM_BY_ID[id];
+      if (!system?.groups?.length || !state.entries.length) return 0;
+      return state.entries.filter((entry) => {
+        const group = String(entry.module || '').split('/')[0].toLowerCase();
+        if (!system.groups.includes(group)) return false;
+        const classified = classifyAnatomyStructure(group, entry.name_en || '');
+        return classified === id || (!classified && group === id);
+      }).length;
+    }
+
     function _isMeshRenderedVisible(mesh) {
       if (!mesh || !mesh.visible) return false;
       let node = mesh.parent;
@@ -1648,6 +1659,9 @@ export default function render(root) {
         const system = SYSTEM_BY_ID[id];
         const meshes = _collectionMeshes(id);
         if (id === 'uncategorized' && !meshes.length) return;
+        const files = system ? _filesForSystem(id) : [];
+        const allFilesLoaded = files.length > 0 && files.every((file) => state.loaded.has(file));
+        const displayedCount = allFilesLoaded ? meshes.length : Math.max(meshes.length, _expectedStructureCount(id));
         const visible = _isSystemCurrentlyVisible(id);
         const rowLabel = system ? `${system.number}. ${system.label}` : 'Outras / Não classificadas';
         const color = system?.color || '#94a3b8';
@@ -1660,7 +1674,7 @@ export default function render(root) {
           <span class="lab-outliner-caret">${state.outlinerExpanded.has(id) ? '▾' : '▸'}</span>
           <span class="lab-outliner-dot" style="background:${color}"></span>
           <span class="lab-outliner-label" title="${system ? 'Adicionar ou remover do corpo' : 'Mostrar ou ocultar'}">${_safeText(rowLabel)}</span>
-          <span class="lab-outliner-count">${meshes.length}</span>`);
+          <span class="lab-outliner-count">${displayedCount}</span>`);
         const eye = _el('button', { type: 'button', class: `lab-outliner-eye${visible ? ' is-on' : ''}` }, visible ? '✓' : '＋');
         eye.title = visible ? 'Remover do corpo' : 'Adicionar ao corpo';
         eye.setAttribute('aria-pressed', visible ? 'true' : 'false');

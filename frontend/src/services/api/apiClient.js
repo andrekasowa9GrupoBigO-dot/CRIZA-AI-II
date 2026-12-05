@@ -5,7 +5,7 @@ export const API_URL = API_BASE_URL;
 
 export async function apiRequest(path, options = {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 8000);
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs || 45000);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {

@@ -7,7 +7,7 @@ from app.api.auth import current_user
 from app.core.model_gateway import ModelUnavailableError
 from app.db.session import get_db
 from app.db.models import ConversationMessage, ConversationSession, UserAccount
-from app.repositories.conversations import save_exchange
+from app.repositories.conversations import get_recent_history, save_exchange
 from app.schemas import (
     AgentAskRequest, AgentAskResponse, AgentCatalogItem,
     AgentHistoryDeleteResponse, AgentHistoryResponse,
@@ -42,10 +42,13 @@ async def list_agents():
 @router.post("/ask", response_model=AgentAskResponse)
 async def ask_agents(payload: AgentAskRequest, user: UserAccount = Depends(current_user), db: AsyncSession = Depends(get_db)) -> AgentAskResponse:
     try:
+        history = await get_recent_history(
+            db, user_id=user.id, external_session_id=payload.session_id, limit=12
+        )
         knowledge = await retrieve_knowledge(
             db, payload.query, top_k=5, agent_name=payload.target_agent
         )
-        agent_context = {**payload.context, "knowledge": knowledge}
+        agent_context = {**payload.context, "history": history, "knowledge": knowledge}
         result = await criza_graph.ainvoke({"query": payload.query, "session_id": payload.session_id, "target_agent": payload.target_agent, "context": agent_context})
         agents_used = list(result.get("outputs", {}).keys())
         response_text = result["response"]
@@ -134,6 +137,11 @@ async def legacy_chat_message(payload: ChatMessageRequest, user: UserAccount = D
         "agent_name": payload.agent_name,
     }
     try:
+        persisted_history = await get_recent_history(
+            db, user_id=user.id, external_session_id=conversation_id, limit=12
+        )
+        if persisted_history:
+            context["history"] = persisted_history
         knowledge = await retrieve_knowledge(db, payload.message, top_k=5)
         context["knowledge"] = knowledge
         result = await criza_graph.ainvoke({

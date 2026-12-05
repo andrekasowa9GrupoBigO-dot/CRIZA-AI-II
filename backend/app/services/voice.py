@@ -1,6 +1,7 @@
 """Speech-to-text (Gemini) and configurable text-to-speech services."""
 import asyncio
 import io
+import logging
 import re
 import wave
 
@@ -10,6 +11,8 @@ from google.genai import types
 
 from app.core.config import settings
 
+
+logger = logging.getLogger(__name__)
 
 SUPPORTED_AUDIO_TYPES = {
     "audio/webm", "audio/wav", "audio/x-wav", "audio/mpeg",
@@ -170,6 +173,25 @@ def _synthesize_elevenlabs_sync(text: str) -> bytes:
             raise VoiceProviderUnavailable(
                 "O Voice ID ou o modelo ElevenLabs não foi encontrado ou não está acessível à conta."
             )
+        if response.status_code >= 400:
+            try:
+                detail = response.json().get("detail", {})
+                if not isinstance(detail, dict):
+                    detail = {}
+                logger.warning(
+                    "ElevenLabs TTS rejected request: status=%s type=%s code=%s param=%s message=%s request_id=%s",
+                    response.status_code,
+                    detail.get("type", ""),
+                    detail.get("code", detail.get("status", "")),
+                    detail.get("param", ""),
+                    str(detail.get("message", ""))[:800],
+                    detail.get("request_id", ""),
+                )
+            except (ValueError, AttributeError):
+                logger.warning(
+                    "ElevenLabs TTS rejected request: status=%s with a non-JSON error body",
+                    response.status_code,
+                )
         response.raise_for_status()
     except VoiceProviderUnavailable:
         raise

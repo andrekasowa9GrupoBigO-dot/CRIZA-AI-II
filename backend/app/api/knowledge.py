@@ -230,6 +230,31 @@ async def training_stats(
     _user=Depends(current_user),
     db: AsyncSession = Depends(get_service_db),
 ):
-    documents = await db.scalar(select(func.count()).select_from(KnowledgeDocument)) or 0
-    chunks = await db.scalar(select(func.count()).select_from(KnowledgeChunk)) or 0
-    return {"documents": documents, "chunks": chunks}
+    document_rows = await db.execute(
+        select(KnowledgeDocument.category, func.count(KnowledgeDocument.id))
+        .group_by(KnowledgeDocument.category)
+    )
+    chunk_rows = await db.execute(
+        select(KnowledgeChunk.agent_name, func.count(KnowledgeChunk.id))
+        .group_by(KnowledgeChunk.agent_name)
+    )
+
+    by_agent: dict[str, dict[str, int]] = {}
+    for agent_name, count in document_rows:
+        key = str(agent_name or "global")
+        by_agent.setdefault(key, {"documents": 0, "chunks": 0, "validated_feedback": 0})
+        by_agent[key]["documents"] = int(count or 0)
+    for agent_name, count in chunk_rows:
+        key = str(agent_name or "global")
+        by_agent.setdefault(key, {"documents": 0, "chunks": 0, "validated_feedback": 0})
+        by_agent[key]["chunks"] = int(count or 0)
+
+    global_data = by_agent.setdefault(
+        "global", {"documents": 0, "chunks": 0, "validated_feedback": 0}
+    )
+    return {
+        "documents": sum(item["documents"] for item in by_agent.values()),
+        "chunks": sum(item["chunks"] for item in by_agent.values()),
+        "by_agent": by_agent,
+        "storage_backend": "postgres",
+    }

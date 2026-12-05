@@ -1,6 +1,12 @@
 import { API_BASE_URL } from '../config/env.js';
+import { authStore } from '../stores/auth/authStore.js';
 
 const DEFAULT_TIMEOUT_MS = 120000;
+
+function authHeaders() {
+  const token = authStore.getState().accessToken;
+  return token && !token.startsWith('sim-') ? { Authorization: `Bearer ${token}` } : {};
+}
 
 function networkErrorMessage() {
   return `Não foi possível contactar o servidor CRIZA em ${API_BASE_URL}. Confirme que o backend FastAPI está em execução na porta 8000.`;
@@ -26,7 +32,7 @@ async function request(path, { body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_M
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
-  const finalHeaders = { ...headers };
+  const finalHeaders = { ...authHeaders(), ...headers };
   if (!isForm) finalHeaders['Content-Type'] = 'application/json';
 
   try {
@@ -95,6 +101,8 @@ export function ingestPdf({ agentName, file, sourceTitle = '', onProgress = null
     xhr.open('POST', `${API_BASE_URL}/api/training/ingest-pdf`, true);
     xhr.timeout = timeoutMs;
     xhr.responseType = 'text';
+    const token = authStore.getState().accessToken;
+    if (token && !token.startsWith('sim-')) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     let indexing = 50;
     let ticker = null;

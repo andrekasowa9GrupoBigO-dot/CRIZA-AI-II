@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     gemini_tts_model: str = "gemini-2.5-flash-tts"
     voice_tts_provider: str = "elevenlabs"
     elevenlabs_api_key: str = ""
-    elevenlabs_voice_id: str = "OkCQEOXgnv10AKiuB1UY"
+    elevenlabs_voice_id: str = "3BtIo7T1ec3MuobC3BMH"
     elevenlabs_model_id: str = "eleven_v4"
     embedding_model: str = "gemini-embedding-001"
     knowledge_ingest_api_key: str = ""

@@ -1,6 +1,7 @@
 """Speech-to-text (Gemini) and configurable text-to-speech services."""
 import asyncio
 import io
+import re
 import wave
 
 import httpx
@@ -113,6 +114,27 @@ def _pcm_to_wav(pcm: bytes, sample_rate: int = 24000) -> bytes:
     return output.getvalue()
 
 
+def _apply_vocal_direction(text: str) -> str:
+    """Add Eleven v4 delivery cues without changing the spoken wording."""
+    clean = re.sub(r"\s+", " ", text).strip()
+    if not clean:
+        return clean
+
+    # A measured, reflective baseline supports the CRIZA academic persona.
+    sentences = re.split(r"(?<=[.!?])\s+", clean)
+    directed = ["[thoughtful]"]
+    for sentence in sentences:
+        item = sentence.strip()
+        if not item:
+            continue
+        if item.endswith("?"):
+            # Mark interrogative sentences so the model performs them as questions.
+            directed.append(f"[curious] {item}")
+        else:
+            directed.append(item)
+    return " ".join(directed)
+
+
 def _synthesize_elevenlabs_sync(text: str) -> bytes:
     api_key = settings.elevenlabs_api_key.strip()
     voice_id = settings.elevenlabs_voice_id.strip()
@@ -124,13 +146,12 @@ def _synthesize_elevenlabs_sync(text: str) -> bytes:
     url = f"{ELEVENLABS_BASE_URL}/text-to-speech/{voice_id}"
     headers = {"xi-api-key": api_key, "Accept": "audio/mpeg", "Content-Type": "application/json"}
     payload = {
-        "text": text,
+        "text": _apply_vocal_direction(text),
         "model_id": settings.elevenlabs_model_id,
         "voice_settings": {
-            "stability": 0.45,
-            "similarity_boost": 0.80,
-            "style": 0.25,
-            "use_speaker_boost": True,
+            # Eleven v4 supports stability and similarity_boost only.
+            "stability": 0.40,
+            "similarity_boost": 0.82,
         },
     }
     try:

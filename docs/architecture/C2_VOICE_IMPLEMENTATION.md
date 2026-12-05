@@ -4,7 +4,7 @@
 **Backend:** Python + FastAPI.  
 **STT:** Google Gemini.  
 **TTS predefinido:** ElevenLabs; Gemini continua disponível por configuração alternativa.  
-**Voz pretendida:** masculina angolana, natural e conversacional. O Voice ID configurado ainda requer validação auditiva e de acesso na conta ElevenLabs.
+**Voz seleccionada:** `O Angolano` (`OkCQEOXgnv10AKiuB1UY`), validada por geração e audição. Personalidade vocal: amigável, conversacional, académica e intelectualmente segura.
 
 ## Arquitectura
 
@@ -40,7 +40,7 @@ Definir exclusivamente no ambiente do backend (Vercel ou ambiente local):
 VOICE_TTS_PROVIDER=elevenlabs
 ELEVENLABS_API_KEY=
 ELEVENLABS_VOICE_ID=OkCQEOXgnv10AKiuB1UY
-ELEVENLABS_MODEL_ID=eleven_multilingual_v2
+ELEVENLABS_MODEL_ID=eleven_v4
 ```
 
 Não colocar a chave no frontend, no GitHub, em ficheiros versionados ou em mensagens. O Voice ID acima é a escolha pretendida, não uma confirmação de que a conta tem acesso ou de que a voz soa efectivamente angolana.
@@ -49,13 +49,15 @@ Para usar Gemini TTS em vez de ElevenLabs, definir `VOICE_TTS_PROVIDER=gemini` e
 
 ## Comportamento e falhas
 
-- ElevenLabs é o fornecedor TTS predefinido nesta evolução.
+- ElevenLabs é o fornecedor TTS predefinido; o modelo `eleven_v4` é utilizado para maior expressividade e controlo de entoação.
 - Sem chave ou Voice ID, o endpoint responde HTTP 503; o frontend mantém o fallback de voz nativa do navegador.
 - Credenciais recusadas (HTTP 401/403), Voice ID inacessível (HTTP 404), timeout e indisponibilidade são tratados sem expor a chave.
 - ElevenLabs devolve áudio MPEG; Gemini devolve WAV PCM mono, 16-bit, 24 kHz.
+- O serviço aplica `[thoughtful]` como orientação de base e `[curious]` antes de frases interrogativas, sem alterar o conteúdo verbal.
+- As definições de voz do Eleven v4 usam `stability` e `similarity_boost`; parâmetros de modelos anteriores não são enviados.
 - Limite de síntese: 5.000 caracteres e 8.000 bytes UTF-8.
 - Sem clonagem, amostras vocais ou armazenamento de áudio.
-- A voz masculina angolana só pode ser considerada validada após teste real de geração e audição.
+- A voz masculina angolana foi validada por teste real de geração e audição. A entoação final continua dependente da pontuação e da construção das respostas dos agentes.
 
 ## Validação
 

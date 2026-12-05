@@ -1,11 +1,19 @@
 import { API_BASE_URL } from '../config/env.js';
-import { authStore } from '../stores/auth/authStore.js';
+import { requireSupabase } from './api/supabaseClient.js';
 
 const DEFAULT_TIMEOUT_MS = 120000;
 
-function authHeaders() {
-  const token = authStore.getState().accessToken;
-  return token && !token.startsWith('sim-') ? { Authorization: `Bearer ${token}` } : {};
+async function authHeaders() {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw new Error(`Não foi possível recuperar a sessão Supabase: ${error.message}`);
+
+  const token = data?.session?.access_token;
+  if (!token) {
+    throw new Error('Autenticação necessária. Inicie sessão novamente para utilizar a indexação RAG.');
+  }
+
+  return { Authorization: `Bearer ${token}` };
 }
 
 function networkErrorMessage() {
@@ -32,10 +40,12 @@ async function request(path, { body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_M
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
-  const finalHeaders = { ...authHeaders(), ...headers };
-  if (!isForm) finalHeaders['Content-Type'] = 'application/json';
 
   try {
+    const authorization = await authHeaders();
+    const finalHeaders = { ...authorization, ...headers };
+    if (!isForm) finalHeaders['Content-Type'] = 'application/json';
+
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...rest,
       body,
@@ -95,14 +105,15 @@ export function ingestText({ agentName, sourceTitle, content, onProgress = null 
   });
 }
 
-export function ingestPdf({ agentName, file, sourceTitle = '', onProgress = null, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+export async function ingestPdf({ agentName, file, sourceTitle = '', onProgress = null, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+  const authorization = await authHeaders();
+
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE_URL}/api/training/ingest-pdf`, true);
     xhr.timeout = timeoutMs;
     xhr.responseType = 'text';
-    const token = authStore.getState().accessToken;
-    if (token && !token.startsWith('sim-')) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('Authorization', authorization.Authorization);
 
     let indexing = 50;
     let ticker = null;

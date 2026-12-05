@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { sendChatMessage } from '../../services/api/chatService.js';
 import { consumeLabFocus } from '../../stores/lab/labFocusStore.js';
 import { voiceEngine } from '../../services/voice/voiceEngine.js';
@@ -885,8 +884,8 @@ export default function render(root) {
     }
 
     /* ── Three.js ─────────────────────────────────────────────────────── */
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -912,6 +911,13 @@ export default function render(root) {
     controls.update();
 
     let needsRender = true;
+    let animationFrameId = 0;
+    function invalidate() {
+      needsRender = true;
+      if (state.running && !state.disposed && !animationFrameId) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    }
     const cameraTransition = {
       active: false,
       startTime: 0,
@@ -924,9 +930,9 @@ export default function render(root) {
     controls.addEventListener('start', () => {
       cameraTransition.active = false;
       controls.enableDamping = true;
-      needsRender = true;
+      invalidate();
     });
-    controls.addEventListener('change', () => { needsRender = true; });
+    controls.addEventListener('change', () => { invalidate(); });
 
     scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x14283a, 1.1));
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -938,15 +944,6 @@ export default function render(root) {
     const rim = new THREE.DirectionalLight(CYAN, 1.1);
     rim.position.set(-2, 2.5, -3.5);
     scene.add(rim);
-
-    try {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const room = new RoomEnvironment();
-      scene.environment = pmrem.fromScene(room, 0.04).texture;
-      pmrem.dispose();
-    } catch (err) {
-      console.warn('[Lab] Ambiente PMREM indisponível:', err);
-    }
 
     const platform = new THREE.Group();
     platform.name = 'holographic-platform';
@@ -975,7 +972,6 @@ export default function render(root) {
 
     const draco = new DRACOLoader();
     draco.setDecoderPath('/draco/');
-    draco.preload();
     const loader = new GLTFLoader();
     loader.setDRACOLoader(draco);
 
@@ -1259,7 +1255,7 @@ export default function render(root) {
     function _applyVisibility() {
       if (state.mode === 'isolated' && state.selectedMesh) {
         state.meshes.forEach((mesh) => { mesh.visible = mesh === state.selectedMesh; });
-        needsRender = true;
+        invalidate();
         return;
       }
       SUBSYSTEMS.forEach((item) => {
@@ -1276,7 +1272,7 @@ export default function render(root) {
           mesh.visible = ids.some((id) => state.visibleSystems.has(id));
         }
       });
-      needsRender = true;
+      invalidate();
     }
 
     function setSystemVisible(id, visible) {
@@ -1322,8 +1318,10 @@ export default function render(root) {
           .flatMap((s) => _filesForSystem(s.id))
           .filter((file) => !state.loaded.has(file));
         const uniqueMissing = [...new Set(missing)];
-        if (uniqueMissing.length) {
-          await Promise.allSettled(uniqueMissing.map((file) => addModel(file)));
+        for (let index = 0; index < uniqueMissing.length; index += 1) {
+          const file = uniqueMissing[index];
+          _setProgress(15 + Math.round(((index + 1) / uniqueMissing.length) * 80), `A carregar ${index + 1}/${uniqueMissing.length}: ${SUBSYSTEM_LABEL[_subsystemForUrl(file)] || 'anatomia'}...`);
+          await addModel(file);
         }
       }
       state.visibleSystems = new Set(
@@ -1358,7 +1356,7 @@ export default function render(root) {
       const sampleMat = sample ? (Array.isArray(sample.material) ? sample.material[0] : sample.material) : null;
       const hasPlanes = Boolean(sampleMat?.clippingPlanes?.length);
       if (forceApply || (planes.length > 0) !== hasPlanes) _applyMaterials();
-      needsRender = true;
+      invalidate();
     }
 
     function _applyMaterials() {
@@ -1476,7 +1474,7 @@ export default function render(root) {
       cameraTransition.targetPos.copy(center).addScaledVector(dir, distance);
       cameraTransition.active = true;
       controls.enableDamping = false;
-      needsRender = true;
+      invalidate();
     }
 
     function _setMode(mode) {
@@ -1487,7 +1485,7 @@ export default function render(root) {
       if (state.mode === 'isolated') Object.assign(btnIsolate.style, active);
       if (state.mode === 'normal') Object.assign(btnNormal.style, active);
       _applyMaterials();
-      needsRender = true;
+      invalidate();
     }
 
     /* ── Pesquisa TA2 ─────────────────────────────────────────────────── */
@@ -1690,7 +1688,7 @@ export default function render(root) {
               event.stopPropagation();
               mesh.visible = !mesh.visible;
               itemEye.textContent = mesh.visible ? '👁' : '🚫';
-              needsRender = true;
+              invalidate();
               updateAssembly();
               updateFooter();
             });
@@ -1776,7 +1774,7 @@ export default function render(root) {
       if (state.rightView === 'chat') {
         chatContextLabel.textContent = _activeContextTitle();
       }
-      needsRender = true;
+      invalidate();
     }
 
     root.querySelectorAll('[data-clip-axis]').forEach((button) => {
@@ -1807,7 +1805,7 @@ export default function render(root) {
       cameraTransition.targetPos.set(0, 1.0, 2.7);
       cameraTransition.active = true;
       controls.enableDamping = false;
-      needsRender = true;
+      invalidate();
     }
 
     function orbitBy(dTheta, dPhi) {
@@ -1817,7 +1815,7 @@ export default function render(root) {
       spherical.phi = Math.max(0.08, Math.min(Math.PI - 0.08, spherical.phi + dPhi));
       camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
       controls.update();
-      needsRender = true;
+      invalidate();
     }
 
     root.querySelectorAll('[data-orbit]').forEach((button) => {
@@ -1872,13 +1870,13 @@ export default function render(root) {
     root.querySelector('[data-toggle-transparency]').addEventListener('change', (event) => {
       state.transparency = event.target.checked;
       _applyMaterials();
-      needsRender = true;
+      invalidate();
     });
     root.querySelector('[data-toggle-lighting]').addEventListener('change', (event) => {
       state.dynamicLighting = event.target.checked;
       key.intensity = state.dynamicLighting ? 1.6 : 0.6;
       rim.intensity = state.dynamicLighting ? 1.1 : 0.25;
-      needsRender = true;
+      invalidate();
     });
 
     function updateFooter() {
@@ -2117,7 +2115,7 @@ export default function render(root) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      needsRender = true;
+      invalidate();
     }
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(_resize) : null;
     ro?.observe(canvasStage);
@@ -2125,60 +2123,46 @@ export default function render(root) {
     _resize();
 
     function animate() {
+      animationFrameId = 0;
       if (state.disposed) return;
-      requestAnimationFrame(animate);
       if (cameraTransition.active) {
         const elapsed = performance.now() - cameraTransition.startTime;
         const t = Math.min(elapsed / cameraTransition.duration, 1);
         const ease = 1 - Math.pow(1 - t, 3);
         camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.targetPos, ease);
         controls.target.lerpVectors(cameraTransition.startLookAt, cameraTransition.targetLookAt, ease);
-        needsRender = true;
+        invalidate();
         if (t >= 1) {
           cameraTransition.active = false;
           controls.enableDamping = true;
         }
       }
-      const prevX = camera.position.x;
-      const prevY = camera.position.y;
-      const prevZ = camera.position.z;
       controls.update();
-      if (
-        camera.position.x !== prevX || camera.position.y !== prevY || camera.position.z !== prevZ
-      ) needsRender = true;
-      if (!needsRender) return;
-      needsRender = false;
-      renderer.render(scene, camera);
+      if (needsRender) {
+        needsRender = false;
+        renderer.render(scene, camera);
+      }
+      if (cameraTransition.active) invalidate();
     }
 
     /* ── Arranque ─────────────────────────────────────────────────────── */
     (async () => {
-      _setProgress(10, 'A carregar o corpo anatómico...');
-      const completeLoaded = await loadCompleteModel();
-      let results = [];
-      if (!completeLoaded) {
-        results = await Promise.allSettled(FALLBACK_URLS.map((url) => addModel(url)));
-      }
+      _setProgress(10, 'A preparar o laboratório anatómico...');
       await state.metadataReady;
-      if (completeLoaded) {
-        fitCompleteModel();
-        if (!state.visibleSystems.size) state.visibleSystems.add('skeletal');
-        _applyVisibility();
-      } else {
-        fitBodyGroupToPlatform();
-        _applyVisibility();
-      }
       const focused = await _focusFromAction();
       if (!focused) await selectSystem('skeletal');
+      fitBodyGroupToPlatform();
+      _applyVisibility();
       _setProgress(100, 'Laboratório pronto');
       _updateClipping();
       _applyMaterials();
       renderOutliner();
       updateAssembly();
       updateFooter();
-      needsRender = true;
+      invalidate();
       overlay.style.display = 'none';
-      if (!state.running) { state.running = true; requestAnimationFrame(animate); }
+      if (!state.running) state.running = true;
+      invalidate();
       if (!completeLoaded && results.some((r) => r.status === 'rejected' || r.value === false)) {
         console.warn('[Lab] Alguns modelos não foram carregados.');
       }
@@ -2186,6 +2170,7 @@ export default function render(root) {
 
     return () => {
       state.disposed = true;
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
       state.recognition?.stop?.();
       ro?.disconnect();
       window.removeEventListener('resize', _resize);

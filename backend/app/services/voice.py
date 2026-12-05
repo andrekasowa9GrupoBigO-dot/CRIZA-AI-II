@@ -116,12 +116,12 @@ def _pcm_to_wav(pcm: bytes, sample_rate: int = 24000) -> bytes:
 
 def _apply_vocal_direction(text: str) -> str:
     """Add Eleven v4 delivery cues without changing the spoken wording."""
-    clean = re.sub(r"\\s+", " ", text).strip()
+    clean = re.sub(r"\s+", " ", text).strip()
     if not clean:
         return clean
 
     # A measured, reflective baseline supports the CRIZA academic persona.
-    sentences = re.split(r"(?<=[.!?])\\s+", clean)
+    sentences = re.split(r"(?<=[.!?])\s+", clean)
     directed = ["[thoughtful]"]
     for sentence in sentences:
         item = sentence.strip()

@@ -131,10 +131,14 @@ export function mountGuideAssistant(rootElement, currentPath = '/') {
       <span class="guide-launcher__orb" aria-hidden="true"><span></span></span>
       <span class="guide-launcher__text">Ajuda</span>
     </button>
+    <button class="guide-restore" type="button" aria-label="Mostrar CRIZA Guide" title="Mostrar CRIZA Guide" hidden>
+      <span class="guide-launcher__orb" aria-hidden="true"><span></span></span>
+    </button>
     <section class="guide-panel" aria-label="CRIZA Guide" hidden>
       <header class="guide-header">
         <span class="guide-header__orb" aria-hidden="true"><span></span></span>
         <div class="guide-header__copy"><strong>CRIZA Guide</strong><small>Tutor de utilização da plataforma</small></div>
+        <button class="guide-hide" type="button" aria-label="Ocultar CRIZA Guide" title="Ocultar CRIZA Guide">−</button>
         <button class="guide-close" type="button" aria-label="Fechar assistente">×</button>
       </header>
       <div class="guide-context">A orientar em: <strong></strong></div>
@@ -152,8 +156,23 @@ export function mountGuideAssistant(rootElement, currentPath = '/') {
   rootElement.append(host);
 
   const launcher = host.querySelector('.guide-launcher');
+  const restore = host.querySelector('.guide-restore');
   const panel = host.querySelector('.guide-panel');
   const close = host.querySelector('.guide-close');
+  const hide = host.querySelector('.guide-hide');
+  const HIDDEN_KEY = 'criza-guide-hidden';
+
+  const setHidden = (hidden) => {
+    host.classList.toggle('is-hidden', hidden);
+    launcher.hidden = hidden;
+    restore.hidden = !hidden;
+    if (hidden) panel.hidden = true;
+    try { localStorage.setItem(HIDDEN_KEY, String(hidden)); } catch { /* armazenamento indisponível */ }
+  };
+
+  try {
+    if (localStorage.getItem(HIDDEN_KEY) === 'true') setHidden(true);
+  } catch { /* armazenamento indisponível */ }
   const messages = host.querySelector('.guide-messages');
   const quick = host.querySelector('.guide-quick-prompts');
   const form = host.querySelector('.guide-form');
@@ -178,6 +197,8 @@ export function mountGuideAssistant(rootElement, currentPath = '/') {
     if (open) input.focus();
   };
   launcher.addEventListener('click', () => setOpen(panel.hidden));
+  restore.addEventListener('click', () => setHidden(false));
+  hide.addEventListener('click', () => setHidden(true));
   close.addEventListener('click', () => setOpen(false));
 
   form.addEventListener('submit', async (event) => {

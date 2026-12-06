@@ -879,6 +879,7 @@ export default function render(root) {
                 ? 'Parar reprodução de áudio' : 'Reproduzir áudio da resposta',
             });
             const isPlaying = state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING;
+            audioButton.dataset.messageId = msg.id;
             audioButton.textContent = isPlaying ? '■ Parar áudio' : '▶ Ouvir resposta';
             audioButton.classList.toggle('is-playing', isPlaying);
             audioButton.addEventListener('click', async () => {
@@ -917,6 +918,18 @@ export default function render(root) {
       }
       chatMessagesBox.scrollTop = chatMessagesBox.scrollHeight;
     }
+
+    const syncLabAudioControls = (voiceState) => {
+      if (voiceState.status !== VoiceStates.SPEAKING) state.chatSpeakingMessageId = null;
+      chatMessagesBox.querySelectorAll('.lab-chat-audio-button').forEach((button) => {
+        const active = state.chatSpeakingMessageId === button.dataset.messageId &&
+          voiceState.status === VoiceStates.SPEAKING;
+        button.textContent = active ? '■ Parar áudio' : '▶ Ouvir resposta';
+        button.classList.toggle('is-playing', active);
+        button.setAttribute('aria-label', active ? 'Parar reprodução de áudio' : 'Reproduzir áudio da resposta');
+      });
+    };
+    const unsubscribeLabVoice = voiceStore.subscribe(syncLabAudioControls);
 
     /* ── Three.js ─────────────────────────────────────────────────────── */
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
@@ -2224,8 +2237,9 @@ export default function render(root) {
 
     return () => {
       state.disposed = true;
-    if (state.chatSpeakingMessageId) voiceEngine.stopSpeaking();
-    state.chatSpeakingMessageId = null;
+      unsubscribeLabVoice();
+      if (state.chatSpeakingMessageId) voiceEngine.stopSpeaking();
+      state.chatSpeakingMessageId = null;
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       state.recognition?.stop?.();
       ro?.disconnect();

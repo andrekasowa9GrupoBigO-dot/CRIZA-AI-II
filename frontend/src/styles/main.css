@@ -5,6 +5,7 @@
 @import './components.css';
 @import './animations.css';
 @import './responsive.css';
+@import '../components/guide-assistant/guide-assistant.css';
 
 *,
 *::before,

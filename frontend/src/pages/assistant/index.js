@@ -1195,7 +1195,7 @@ export default function renderAssistant(rootElement) {
     setTyping(true);
   };
 
-  const appendAgentResult = (result, query, shouldSpeak = true) => {
+  const appendAgentResult = (result, query, shouldSpeak = false) => {
     const outputs = result.agent_outputs || {};
     const specialists = Object.values(outputs)
       .map((output) => output?.display_name || output?.agent)
@@ -1672,11 +1672,7 @@ export default function renderAssistant(rootElement) {
         });
         conversationStore.addMessage('assistant', result.response);
         scrollMessages();
-        if (canSpeak(result.response) && voiceStore.getState().ttsEnabled) {
-          voiceEngine.stopSpeaking();
-          messageGroup._startSpeakingUi?.();
-        }
-        speak(result.response);
+        // Respostas a mensagens escritas permanecem em texto; áudio apenas sob pedido.
       } else {
         const result = await askMultiAgentRealtime({
           query: text,

@@ -7,6 +7,7 @@ from app.api.auth import router as auth_router, profile_router
 from app.api.clinical import router as clinical_router
 from app.api.voice import router as voice_router
 from app.api.media import router as media_router
+from app.api.guide import router as guide_router
 from app.core.config import settings
 from app.schemas import HealthResponse
 
@@ -22,6 +23,7 @@ app.include_router(profile_router, prefix="/api")
 app.include_router(clinical_router, prefix="/api")
 app.include_router(voice_router, prefix="/api")
 app.include_router(media_router, prefix="/api")
+app.include_router(guide_router, prefix="/api")
 
 
 @app.get("/api/health", tags=["System"], include_in_schema=False, response_model=HealthResponse)

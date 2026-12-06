@@ -1,4 +1,5 @@
 import { renderNavigation, applyNavigationState } from '../../components/navigation/Navigation.js';
+import { mountGuideAssistant } from '../../components/guide-assistant/GuideAssistant.js';
 import { appStore } from '../../stores/application/appStore.js';
 
 export function renderMainLayout(rootElement, router, contentElement) {
@@ -23,4 +24,5 @@ export function renderMainLayout(rootElement, router, contentElement) {
   appStore.subscribe(syncLayout);
 
   rootElement.querySelector('#app-main-content').append(contentElement);
+  mountGuideAssistant(rootElement, router.currentPath);
 }

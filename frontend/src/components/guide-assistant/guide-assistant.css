@@ -64,3 +64,86 @@
   .guide-assistant{bottom:var(--guide-bottom-offset,calc(88px + env(safe-area-inset-bottom)))}
   .guide-panel{bottom:60px}
 }
+
+/* Correção do painel e do campo de mensagem em ecrãs móveis */
+.guide-form .sr-only{
+  position:absolute!important;
+  width:1px!important;
+  height:1px!important;
+  padding:0!important;
+  margin:-1px!important;
+  overflow:hidden!important;
+  clip:rect(0,0,0,0)!important;
+  white-space:nowrap!important;
+  border:0!important;
+}
+.guide-form{
+  display:flex;
+  align-items:flex-end;
+  flex-wrap:nowrap;
+  min-width:0;
+}
+.guide-form textarea{
+  display:block;
+  flex:1 1 0%;
+  width:0;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  min-height:44px;
+  max-height:112px;
+  line-height:1.4;
+  overflow-y:auto;
+}
+.guide-form button{
+  flex:0 0 44px;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+}
+.guide-panel{
+  min-width:0;
+}
+.guide-messages,
+.guide-header,
+.guide-context,
+.guide-form,
+.guide-footnote{
+  min-width:0;
+  box-sizing:border-box;
+}
+@media(max-width:640px){
+  .guide-panel{
+    position:fixed;
+    right:12px;
+    bottom:calc(112px + env(safe-area-inset-bottom));
+    left:12px;
+    width:auto;
+    max-width:440px;
+    height:min(620px,calc(100dvh - 148px - env(safe-area-inset-bottom)));
+    min-height:0;
+    max-height:calc(100dvh - 148px - env(safe-area-inset-bottom));
+    border-radius:18px;
+    z-index:1202;
+  }
+  .guide-header{padding:12px;gap:9px}
+  .guide-context{padding:9px 12px}
+  .guide-messages{padding:12px;gap:10px;overscroll-behavior:contain}
+  .guide-form{padding:10px 12px;gap:8px}
+  .guide-form textarea{font-size:16px;padding:10px 11px}
+  .guide-footnote{padding:0 12px 10px;line-height:1.45}
+}
+@media(max-width:380px){
+  .guide-panel{
+    right:8px;
+    left:8px;
+    bottom:calc(104px + env(safe-area-inset-bottom));
+    height:calc(100dvh - 132px - env(safe-area-inset-bottom));
+    max-height:calc(100dvh - 132px - env(safe-area-inset-bottom));
+  }
+  .guide-header__copy small{font-size:10px}
+  .guide-form{padding:8px}
+  .guide-form button{flex-basis:42px;width:42px;min-width:42px;height:42px}
+}

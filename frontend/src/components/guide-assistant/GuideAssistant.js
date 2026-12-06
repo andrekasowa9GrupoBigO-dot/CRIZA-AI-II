@@ -14,15 +14,109 @@ const PAGE_NAMES = {
   '/settings': 'Definições', '/profile': 'Perfil', '/about': 'Sobre o CRIZA',
 };
 
-function appendMessage(list, role, content) {
+function renderInline(container, text) {
+  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*|_[^_\n]+_|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > cursor) container.append(document.createTextNode(text.slice(cursor, match.index)));
+    const token = match[0];
+    let node;
+    if (token.startsWith('**') || token.startsWith('__')) {
+      node = document.createElement('strong');
+      node.textContent = token.slice(2, -2);
+    } else if (token.startsWith('`')) {
+      node = document.createElement('code');
+      node.textContent = token.slice(1, -1);
+    } else if (token.startsWith('*') || token.startsWith('_')) {
+      node = document.createElement('em');
+      node.textContent = token.slice(1, -1);
+    } else {
+      const link = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+      node = document.createElement('a');
+      node.textContent = link[1];
+      node.href = link[2];
+      node.target = '_blank';
+      node.rel = 'noopener noreferrer';
+    }
+    container.append(node);
+    cursor = match.index + token.length;
+  }
+  if (cursor < text.length) container.append(document.createTextNode(text.slice(cursor)));
+}
+
+function renderMarkdown(container, markdown) {
+  container.replaceChildren();
+  const lines = String(markdown || '').replace(/\r\n?/g, '\n').split('\n');
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) { i++; continue; }
+    if (/^\s*```/.test(line)) {
+      i++;
+      const codeLines = [];
+      while (i < lines.length && !/^\s*```/.test(lines[i])) codeLines.push(lines[i++]);
+      if (i < lines.length) i++;
+      const pre = document.createElement('pre');
+      const code = document.createElement('code');
+      code.textContent = codeLines.join('\n');
+      pre.append(code);
+      container.append(pre);
+      continue;
+    }
+    const heading = line.match(/^\s*(#{1,3})\s+(.+)$/);
+    if (heading) {
+      const el = document.createElement(`h${heading[1].length + 1}`);
+      renderInline(el, heading[2]);
+      container.append(el);
+      i++;
+      continue;
+    }
+    const itemMatch = line.match(/^\s*(?:([-*+])\s+|(\d+)[.)]\s+)(.*)$/);
+    if (itemMatch) {
+      const ordered = Boolean(itemMatch[2]);
+      const list = document.createElement(ordered ? 'ol' : 'ul');
+      while (i < lines.length) {
+        const item = lines[i].match(/^\s*(?:([-*+])\s+|(\d+)[.)]\s+)(.*)$/);
+        if (!item || Boolean(item[2]) !== ordered) break;
+        const li = document.createElement('li');
+        renderInline(li, item[3]);
+        list.append(li);
+        i++;
+      }
+      container.append(list);
+      continue;
+    }
+    if (/^\s*>\s?/.test(line)) {
+      const quote = document.createElement('blockquote');
+      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+        const p = document.createElement('p');
+        renderInline(p, lines[i++].replace(/^\s*>\s?/, ''));
+        quote.append(p);
+      }
+      container.append(quote);
+      continue;
+    }
+    const paragraphLines = [];
+    while (i < lines.length && lines[i].trim() &&
+      !/^\s*(?:#{1,3}\s|[-*+]\s+|\d+[.)]\s+|>\s?|```)/.test(lines[i])) {
+      paragraphLines.push(lines[i++].trim());
+    }
+    const p = document.createElement('p');
+    renderInline(p, paragraphLines.join(' '));
+    container.append(p);
+  }
+}
+
+function appendMessage(list, role, content, markdown = false) {
   const item = document.createElement('div');
   item.className = `guide-message guide-message--${role}`;
   const label = document.createElement('span');
   label.className = 'guide-message__label';
   label.textContent = role === 'user' ? 'Tu' : 'CRIZA Guide';
-  const body = document.createElement('p');
+  const body = document.createElement('div');
   body.className = 'guide-message__content';
-  body.textContent = content;
+  if (markdown) renderMarkdown(body, content);
+  else body.textContent = content;
   item.append(label, body);
   list.append(item);
   list.scrollTop = list.scrollHeight;
@@ -103,7 +197,7 @@ export function mountGuideAssistant(rootElement, currentPath = '/') {
         body: JSON.stringify({ message, page, history: history.slice(-8) }),
         timeoutMs: 45000,
       });
-      waiting.querySelector('.guide-message__content').textContent = result.response;
+      renderMarkdown(waiting.querySelector('.guide-message__content'), result.response);
       history.push({ role: 'user', content: message }, { role: 'assistant', content: result.response });
     } catch (error) {
       waiting.querySelector('.guide-message__content').textContent = error.message || 'Não foi possível obter uma resposta. Tenta novamente.';

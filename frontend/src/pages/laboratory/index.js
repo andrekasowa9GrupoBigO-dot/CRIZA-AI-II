@@ -2021,7 +2021,10 @@ export default function render(root) {
     let lastHoverAt = 0;
     canvas.addEventListener('pointermove', (event) => {
       canvas.style.cursor = 'grab';
-      if (!state.labelsEnabled || performance.now() - lastHoverAt < 70) return;
+      // Não executar raycasting enquanto o utilizador arrasta/roda o corpo:
+      // a interacção 3D deve ter prioridade sobre as etiquetas de hover.
+      if (downAt || event.buttons) { label.style.display = 'none'; return; }
+      if (!state.labelsEnabled || performance.now() - lastHoverAt < 90) return;
       lastHoverAt = performance.now();
       const rect = canvas.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -2039,8 +2042,10 @@ export default function render(root) {
     canvas.addEventListener('pointerleave', () => { label.style.display = 'none'; });
     canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY }; });
     canvas.addEventListener('pointerup', (e) => {
-      if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
+      if (!downAt) return;
+      const wasDrag = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5;
       downAt = null;
+      if (wasDrag) return;
       const rect = canvas.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;

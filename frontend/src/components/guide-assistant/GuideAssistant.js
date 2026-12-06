@@ -261,7 +261,7 @@ export function mountGuideAssistant(rootElement, currentPath = '/') {
   const composerMutationObserver = typeof MutationObserver !== 'undefined'
     ? new MutationObserver(syncComposerAnchor)
     : null;
-  composerMutationObserver?.observe(rootElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  composerMutationObserver?.observe(rootElement, { childList: true, subtree: true });
   window.addEventListener('resize', syncComposerAnchor);
   window.visualViewport?.addEventListener('resize', syncComposerAnchor);
   window.visualViewport?.addEventListener('scroll', syncComposerAnchor);

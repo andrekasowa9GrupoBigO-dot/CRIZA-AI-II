@@ -229,5 +229,50 @@ export function mountGuideAssistant(rootElement, currentPath = '/') {
     }
   });
 
-  return () => host.remove();
+  // Na página do Assistente, ancora o botão fora da caixa de composição.
+  // A distância é calculada a partir do topo real do compositor, não por um valor fixo.
+  let observedComposer = null;
+  let composerResizeObserver = null;
+  const syncComposerAnchor = () => {
+    const composerElement = currentPath === '/assistant'
+      ? rootElement.querySelector('.assistant-page .composer-wrapper')
+      : null;
+
+    if (composerElement !== observedComposer) {
+      composerResizeObserver?.disconnect();
+      observedComposer = composerElement;
+      if (observedComposer && composerResizeObserver) composerResizeObserver.observe(observedComposer);
+    }
+
+    if (!composerElement || !composerElement.isConnected || composerElement.getClientRects().length === 0) {
+      host.style.removeProperty('--guide-bottom-offset');
+      return;
+    }
+
+    const composerTop = composerElement.getBoundingClientRect().top;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const bottomOffset = Math.max(88, Math.ceil(viewportHeight - composerTop + 14));
+    host.style.setProperty('--guide-bottom-offset', `${bottomOffset}px`);
+  };
+
+  if (typeof ResizeObserver !== 'undefined') {
+    composerResizeObserver = new ResizeObserver(syncComposerAnchor);
+  }
+  const composerMutationObserver = typeof MutationObserver !== 'undefined'
+    ? new MutationObserver(syncComposerAnchor)
+    : null;
+  composerMutationObserver?.observe(rootElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  window.addEventListener('resize', syncComposerAnchor);
+  window.visualViewport?.addEventListener('resize', syncComposerAnchor);
+  window.visualViewport?.addEventListener('scroll', syncComposerAnchor);
+  syncComposerAnchor();
+
+  return () => {
+    composerResizeObserver?.disconnect();
+    composerMutationObserver?.disconnect();
+    window.removeEventListener('resize', syncComposerAnchor);
+    window.visualViewport?.removeEventListener('resize', syncComposerAnchor);
+    window.visualViewport?.removeEventListener('scroll', syncComposerAnchor);
+    host.remove();
+  };
 }

@@ -496,8 +496,12 @@ class VoiceEngine {
       if (session === this.speechSessionId) this.finishSpeech();
     };
     source.start();
-    if (this.speechPaused && context.state === 'running') await context.suspend();
-    else voiceStore.setStatus(VoiceStates.SPEAKING);
+    if (this.speechPaused) {
+      if (context.state === 'running') await context.suspend();
+      voiceStore.setStatus(VoiceStates.PAUSED);
+    } else {
+      voiceStore.setStatus(VoiceStates.SPEAKING);
+    }
   }
 
   interruptAndListen() {

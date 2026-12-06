@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { sendChatMessage } from '../../services/api/chatService.js';
 import { consumeLabFocus } from '../../stores/lab/labFocusStore.js';
 import { voiceEngine } from '../../services/voice/voiceEngine.js';
+import { voiceStore, VoiceStates } from '../../stores/voice/voiceStore.js';
 import { renderMarkdown } from '../../utils/renderMarkdown.js';
 import { classifyAnatomyStructure } from './anatomyCatalog.js';
 
@@ -599,6 +600,8 @@ export default function render(root) {
     rightView: 'inspector',
     chatMessages: [],
     chatLoading: false,
+    chatMessageSequence: 0,
+    chatSpeakingMessageId: null,
     labConversationId: `criza-lab-${Date.now()}`,
   };
 
@@ -867,6 +870,38 @@ export default function render(root) {
           const bubble = _el('div', { class: `lab-chat-bubble${msg.isError ? ' is-error' : ''}` });
           bubble.innerHTML = msg.isError ? _safeText(msg.content) : renderMarkdown(msg.content);
           wrapper.appendChild(bubble);
+          if (!msg.isError && msg.id) {
+            const audioActions = _el('div', { class: 'lab-chat-audio-actions' });
+            const audioButton = _el('button', {
+              type: 'button',
+              class: 'lab-chat-audio-button',
+              'aria-label': state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING
+                ? 'Parar reprodução de áudio' : 'Reproduzir áudio da resposta',
+            });
+            const isPlaying = state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING;
+            audioButton.textContent = isPlaying ? '■ Parar áudio' : '▶ Ouvir resposta';
+            audioButton.classList.toggle('is-playing', isPlaying);
+            audioButton.addEventListener('click', async () => {
+              if (state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING) {
+                voiceEngine.stopSpeaking();
+                state.chatSpeakingMessageId = null;
+                renderChatMessages();
+                return;
+              }
+              voiceEngine.stopSpeaking();
+              state.chatSpeakingMessageId = msg.id;
+              renderChatMessages();
+              try {
+                await voiceEngine.speak(msg.content);
+              } catch (error) {
+                console.error('[Lab] Erro ao reproduzir resposta:', error);
+                state.chatSpeakingMessageId = null;
+                renderChatMessages();
+              }
+            });
+            audioActions.appendChild(audioButton);
+            wrapper.appendChild(audioActions);
+          }
         } else {
           const bubble = _el('div', { class: 'lab-chat-bubble' }, _safeText(msg.content));
           wrapper.appendChild(bubble);
@@ -2018,7 +2053,7 @@ export default function render(root) {
           throw new Error('O servidor não devolveu uma resposta válida do modelo Gemini.');
         }
         const agentName = result?.metadata?.agent_name || 'Tutor Médico';
-        state.chatMessages.push({ role: 'assistant', agentName, content: text });
+        state.chatMessages.push({ role: 'assistant', id: `lab-assistant-${++state.chatMessageSequence}`, agentName, content: text });
       } catch (err) {
         console.error('[Lab] Erro ao consultar Tutor Médico:', err);
         state.chatMessages.push({
@@ -2189,6 +2224,8 @@ export default function render(root) {
 
     return () => {
       state.disposed = true;
+    if (state.chatSpeakingMessageId) voiceEngine.stopSpeaking();
+    state.chatSpeakingMessageId = null;
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
       state.recognition?.stop?.();
       ro?.disconnect();

@@ -67,6 +67,7 @@ class VoiceEngine {
     this.speechSessionId = 0;
     this.isSpeaking = false;
     this.speechPaused = false;
+    this.speechPausePromise = null;
     this.micSuspended = false;
     this.resumeListeningAfterSpeech = false;
     this.fallbackRecorder = null;
@@ -219,7 +220,7 @@ class VoiceEngine {
   }
 
   async startListening() {
-    if (voiceStore.getState().status === VoiceStates.SPEAKING) this.interruptAndListen();
+    if ([VoiceStates.SPEAKING, VoiceStates.PAUSED].includes(voiceStore.getState().status)) this.interruptAndListen();
 
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
@@ -470,6 +471,7 @@ class VoiceEngine {
         this.finishSpeech();
       };
       window.speechSynthesis.speak(utterance);
+      if (this.speechPaused) window.speechSynthesis.pause();
     };
 
     speakNext();
@@ -513,6 +515,7 @@ class VoiceEngine {
     this.currentSpokenText = '';
     this.isSpeaking = false;
     this.speechPaused = false;
+    this.speechPausePromise = null;
     this.resumeListeningAfterSpeech = false;
     if (this.clonedSource) {
       try { this.clonedSource.stop(); } catch (_) {}
@@ -525,8 +528,8 @@ class VoiceEngine {
   pauseSpeaking() {
     if (voiceStore.getState().status !== VoiceStates.SPEAKING) return;
     this.speechPaused = true;
-    if (this.clonedSource && this.speechAudioContext?.state === 'running') {
-      this.speechAudioContext.suspend().catch(() => {});
+    if (this.clonedSource && this.speechAudioContext) {
+      this.speechPausePromise = this.speechAudioContext.suspend().catch(() => {});
     } else {
       window.speechSynthesis?.pause();
     }
@@ -536,8 +539,11 @@ class VoiceEngine {
   resumeSpeaking() {
     if (voiceStore.getState().status !== VoiceStates.PAUSED) return;
     this.speechPaused = false;
-    if (this.clonedSource && this.speechAudioContext?.state === 'suspended') {
-      this.speechAudioContext.resume().catch(() => {});
+    if (this.clonedSource && this.speechAudioContext) {
+      Promise.resolve(this.speechPausePromise)
+        .then(() => this.speechAudioContext?.resume())
+        .catch(() => {});
+      this.speechPausePromise = null;
     } else {
       window.speechSynthesis?.resume();
     }

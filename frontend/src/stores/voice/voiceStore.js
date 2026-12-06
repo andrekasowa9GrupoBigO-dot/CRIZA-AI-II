@@ -6,6 +6,7 @@ export const VoiceStates = Object.freeze({
   LISTENING: 'LISTENING',
   THINKING: 'THINKING',
   SPEAKING: 'SPEAKING',
+  PAUSED: 'PAUSED',
   SLEEPING: 'SLEEPING',
   ERROR: 'ERROR',
 });

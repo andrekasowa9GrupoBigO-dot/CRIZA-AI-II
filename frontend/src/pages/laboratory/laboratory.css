@@ -1252,3 +1252,29 @@
 .criza-lab .lab-chat-audio-button{display:inline-flex;align-items:center;gap:.4rem;padding:.28rem .58rem;border:1px solid rgba(20,184,166,.28);border-radius:8px;background:rgba(20,184,166,.08);color:#5eead4;font-size:.68rem;font-weight:650;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .criza-lab .lab-chat-audio-button:hover,.criza-lab .lab-chat-audio-button.is-playing{border-color:rgba(20,184,166,.65);background:rgba(20,184,166,.18);color:#f0fdfa}
 .criza-lab .lab-chat-audio-button:focus-visible{outline:2px solid #20b8a6;outline-offset:2px}
+
+
+/* Mantém o launcher do CRIZA Guide fora do campo de envio do Tutor Médico. */
+body.criza-lab-active .guide-assistant {
+  right: 1rem;
+  bottom: 6.75rem;
+  z-index: 20;
+}
+
+body.criza-lab-active .guide-launcher {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  padding: 3px;
+}
+
+body.criza-lab-active .guide-launcher__text {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  body.criza-lab-active .guide-assistant {
+    right: 0.8rem;
+    bottom: 6.8rem;
+  }
+}

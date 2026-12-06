@@ -50,6 +50,7 @@ function pickRecognitionLang() {
 class VoiceEngine {
   constructor() {
     this.audioContext = null;
+    this.speechAudioContext = null;
     this.analyser = null;
     this.microphone = null;
     this.stream = null;
@@ -65,6 +66,8 @@ class VoiceEngine {
     this.speechQueue = [];
     this.speechSessionId = 0;
     this.isSpeaking = false;
+    this.speechPaused = false;
+    this.speechPausePromise = null;
     this.micSuspended = false;
     this.resumeListeningAfterSpeech = false;
     this.fallbackRecorder = null;
@@ -142,6 +145,7 @@ class VoiceEngine {
         !this.isSpeaking &&
         this.stream &&
         voiceStore.getState().status !== VoiceStates.SPEAKING &&
+        voiceStore.getState().status !== VoiceStates.PAUSED &&
         (voiceStore.getState().wakeWordEnabled || this.activeListening)
       ) {
         this.safeStartRecognition();
@@ -160,6 +164,7 @@ class VoiceEngine {
     this.finalTranscript = '';
     voiceStore.setTranscript('');
     this.isSpeaking = true;
+    this.speechPaused = false;
     voiceStore.setStatus(VoiceStates.SPEAKING);
     this.safeStopRecognition();
     if (this.stream && !this.micSuspended) {
@@ -177,7 +182,8 @@ class VoiceEngine {
 
   finishSpeech() {
     this.isSpeaking = false;
-    if (voiceStore.getState().status === VoiceStates.SPEAKING) voiceStore.setStatus(VoiceStates.IDLE);
+    this.speechPaused = false;
+    if ([VoiceStates.SPEAKING, VoiceStates.PAUSED].includes(voiceStore.getState().status)) voiceStore.setStatus(VoiceStates.IDLE);
     this.restoreMicrophone();
     if (this.resumeListeningAfterSpeech && this.stream) {
       this.resumeListeningAfterSpeech = false;
@@ -190,7 +196,7 @@ class VoiceEngine {
   safeStartRecognition() {
     if (this.isRecognizing) return;
     if (this.isSpeaking) return;
-    if (voiceStore.getState().status === VoiceStates.SPEAKING) return;
+    if ([VoiceStates.SPEAKING, VoiceStates.PAUSED].includes(voiceStore.getState().status)) return;
     if (!this.recognition || !this.stream) return;
     try {
       this.recognition.start();
@@ -214,7 +220,7 @@ class VoiceEngine {
   }
 
   async startListening() {
-    if (voiceStore.getState().status === VoiceStates.SPEAKING) this.interruptAndListen();
+    if ([VoiceStates.SPEAKING, VoiceStates.PAUSED].includes(voiceStore.getState().status)) this.interruptAndListen();
 
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
@@ -465,35 +471,37 @@ class VoiceEngine {
         this.finishSpeech();
       };
       window.speechSynthesis.speak(utterance);
+      if (this.speechPaused) window.speechSynthesis.pause();
     };
 
     speakNext();
   }
 
   async playClonedAudioBuffer(arrayBuffer, session = this.speechSessionId) {
-    const context = this.audioContext || new (window.AudioContext || window.webkitAudioContext)();
-    this.audioContext = context;
-    if (context.state === 'suspended') await context.resume();
+    // A reprodução TTS usa um AudioContext próprio: parar/iniciar o microfone
+    // ou actualizar o analisador de entrada não pode interromper a resposta falada.
+    const context = this.speechAudioContext || new (window.AudioContext || window.webkitAudioContext)();
+    this.speechAudioContext = context;
+    if (context.state === 'suspended' && !this.speechPaused) await context.resume();
 
     const decoded = await context.decodeAudioData(arrayBuffer.slice(0));
     if (session !== this.speechSessionId) return;
     const source = context.createBufferSource();
     this.clonedSource = source;
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 512;
-    analyser.smoothingTimeConstant = 0.78;
     source.buffer = decoded;
-    source.connect(analyser).connect(context.destination);
-    this.analyser = analyser;
-    this.measureAudioLevel();
-
-    voiceStore.setStatus(VoiceStates.SPEAKING);
-    source.start();
+    source.connect(context.destination);
     source.onended = () => {
       if (this.clonedSource === source) this.clonedSource = null;
       voiceStore.setAudioLevel(0);
       if (session === this.speechSessionId) this.finishSpeech();
     };
+    source.start();
+    if (this.speechPaused) {
+      if (context.state === 'running') await context.suspend();
+      voiceStore.setStatus(VoiceStates.PAUSED);
+    } else {
+      voiceStore.setStatus(VoiceStates.SPEAKING);
+    }
   }
 
   interruptAndListen() {
@@ -510,6 +518,8 @@ class VoiceEngine {
     this.speechQueue = [];
     this.currentSpokenText = '';
     this.isSpeaking = false;
+    this.speechPaused = false;
+    this.speechPausePromise = null;
     this.resumeListeningAfterSpeech = false;
     if (this.clonedSource) {
       try { this.clonedSource.stop(); } catch (_) {}
@@ -519,9 +529,34 @@ class VoiceEngine {
     voiceStore.setAudioLevel(0);
   }
 
+  pauseSpeaking() {
+    if (voiceStore.getState().status !== VoiceStates.SPEAKING) return;
+    this.speechPaused = true;
+    if (this.clonedSource && this.speechAudioContext) {
+      this.speechPausePromise = this.speechAudioContext.suspend().catch(() => {});
+    } else {
+      window.speechSynthesis?.pause();
+    }
+    voiceStore.setStatus(VoiceStates.PAUSED);
+  }
+
+  resumeSpeaking() {
+    if (voiceStore.getState().status !== VoiceStates.PAUSED) return;
+    this.speechPaused = false;
+    if (this.clonedSource && this.speechAudioContext) {
+      Promise.resolve(this.speechPausePromise)
+        .then(() => this.speechAudioContext?.resume())
+        .catch(() => {});
+      this.speechPausePromise = null;
+    } else {
+      window.speechSynthesis?.resume();
+    }
+    voiceStore.setStatus(VoiceStates.SPEAKING);
+  }
+
   stopSpeaking() {
     this.cancelSpeech();
-    if (voiceStore.getState().status === VoiceStates.SPEAKING) {
+    if ([VoiceStates.SPEAKING, VoiceStates.PAUSED].includes(voiceStore.getState().status)) {
       voiceStore.setStatus(VoiceStates.IDLE);
     }
   }

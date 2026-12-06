@@ -578,6 +578,7 @@ export default function render(root) {
     meshes: [],
     meshByName: new Map(),
     loaded: new Set(),
+    loadingModels: new Map(),
     subsystems: {},
     selectedMesh: null,
     selectedInfo: null,
@@ -606,6 +607,7 @@ export default function render(root) {
   };
 
   root.className = 'page criza-lab';
+  document.body.classList.add('criza-lab-active');
   root.removeAttribute('style');
   root.innerHTML = '';
 
@@ -875,23 +877,34 @@ export default function render(root) {
             const audioButton = _el('button', {
               type: 'button',
               class: 'lab-chat-audio-button',
-              'aria-label': state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING
-                ? 'Parar reprodução de áudio' : 'Reproduzir áudio da resposta',
+              'aria-label': 'Reproduzir áudio da resposta',
             });
-            const isPlaying = state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING;
+            const stopButton = _el('button', {
+              type: 'button',
+              class: 'lab-chat-audio-button lab-chat-audio-button--stop',
+              'aria-label': 'Parar reprodução de áudio',
+              hidden: true,
+            }, '■ Parar');
             audioButton.dataset.messageId = msg.id;
-            audioButton.textContent = isPlaying ? '■ Parar áudio' : '▶ Ouvir resposta';
-            audioButton.classList.toggle('is-playing', isPlaying);
+            stopButton.dataset.messageId = msg.id;
+            const active = state.chatSpeakingMessageId === msg.id;
+            const paused = active && voiceStore.getState().status === VoiceStates.PAUSED;
+            audioButton.textContent = active ? (paused ? '▶ Continuar' : 'Ⅱ Pausar') : '▶ Ouvir resposta';
+            audioButton.classList.toggle('is-playing', active && !paused);
+            stopButton.hidden = !active;
             audioButton.addEventListener('click', async () => {
-              if (state.chatSpeakingMessageId === msg.id && voiceStore.getState().status === VoiceStates.SPEAKING) {
-                voiceEngine.stopSpeaking();
-                state.chatSpeakingMessageId = null;
-                renderChatMessages();
+              const sameMessage = state.chatSpeakingMessageId === msg.id;
+              const status = voiceStore.getState().status;
+              if (sameMessage && status === VoiceStates.SPEAKING) {
+                voiceEngine.pauseSpeaking();
+                return;
+              }
+              if (sameMessage && status === VoiceStates.PAUSED) {
+                voiceEngine.resumeSpeaking();
                 return;
               }
               voiceEngine.stopSpeaking();
               state.chatSpeakingMessageId = msg.id;
-              renderChatMessages();
               try {
                 await voiceEngine.speak(msg.content);
               } catch (error) {
@@ -900,7 +913,13 @@ export default function render(root) {
                 renderChatMessages();
               }
             });
-            audioActions.appendChild(audioButton);
+            stopButton.addEventListener('click', () => {
+              if (state.chatSpeakingMessageId !== msg.id) return;
+              voiceEngine.stopSpeaking();
+              state.chatSpeakingMessageId = null;
+              renderChatMessages();
+            });
+            audioActions.append(audioButton, stopButton);
             wrapper.appendChild(audioActions);
           }
         } else {
@@ -920,13 +939,19 @@ export default function render(root) {
     }
 
     const syncLabAudioControls = (voiceState) => {
-      if (voiceState.status !== VoiceStates.SPEAKING) state.chatSpeakingMessageId = null;
+      const speaking = voiceState.status === VoiceStates.SPEAKING;
+      const paused = voiceState.status === VoiceStates.PAUSED;
+      if (!speaking && !paused) state.chatSpeakingMessageId = null;
       chatMessagesBox.querySelectorAll('.lab-chat-audio-button').forEach((button) => {
-        const active = state.chatSpeakingMessageId === button.dataset.messageId &&
-          voiceState.status === VoiceStates.SPEAKING;
-        button.textContent = active ? '■ Parar áudio' : '▶ Ouvir resposta';
-        button.classList.toggle('is-playing', active);
-        button.setAttribute('aria-label', active ? 'Parar reprodução de áudio' : 'Reproduzir áudio da resposta');
+        const active = state.chatSpeakingMessageId === button.dataset.messageId && (speaking || paused);
+        const isStop = button.classList.contains('lab-chat-audio-button--stop');
+        if (isStop) {
+          button.hidden = !active;
+          return;
+        }
+        button.textContent = active ? (paused ? '▶ Continuar' : 'Ⅱ Pausar') : '▶ Ouvir resposta';
+        button.classList.toggle('is-playing', active && !paused);
+        button.setAttribute('aria-label', active ? (paused ? 'Continuar reprodução de áudio' : 'Pausar reprodução de áudio') : 'Reproduzir áudio da resposta');
       });
     };
     const unsubscribeLabVoice = voiceStore.subscribe(syncLabAudioControls);
@@ -1020,6 +1045,8 @@ export default function render(root) {
 
     const draco = new DRACOLoader();
     draco.setDecoderPath('/draco/');
+    draco.setWorkerLimit(Math.max(1, Math.min(2, Math.floor((navigator.hardwareConcurrency || 4) / 2))));
+    draco.preload();
     const loader = new GLTFLoader();
     loader.setDRACOLoader(draco);
 
@@ -1156,29 +1183,35 @@ export default function render(root) {
 
     async function addModel(url) {
       if (state.loaded.has(url)) return true;
-      try {
+      if (state.loadingModels.has(url)) return state.loadingModels.get(url);
+
+      const loadingTask = (async () => {
+        try {
           const gltf = await new Promise((resolve, reject) => {
-          loader.load(url, resolve, (xhr) => {
-            if (xhr.total) _setProgress(Math.round((xhr.loaded / xhr.total) * 100), 'A carregar anatomia...');
-          }, reject);
-        });
-        const sceneObj = gltf?.scene || gltf;
-        if (!sceneObj || typeof sceneObj.traverse !== 'function') return false;
-        bodyGroup.add(sceneObj);
-        sceneObj.updateMatrixWorld(true);
-        sceneObj.traverse((node) => {
-          node.visible = true;
-          if (node.isMesh) {
-            _registerMesh(node, url);
-          }
-        });
-        state.subsystems[_subsystemForUrl(url)].add(sceneObj);
-        state.loaded.add(url);
-        return true;
-      } catch (err) {
-        console.warn('[Lab] Falha ao carregar módulo anatómico:', url, err);
-        return false;
-      }
+            loader.load(url, resolve, (xhr) => {
+              if (xhr.total) _setProgress(Math.round((xhr.loaded / xhr.total) * 100), 'A carregar anatomia...');
+            }, reject);
+          });
+          const sceneObj = gltf?.scene || gltf;
+          if (!sceneObj || typeof sceneObj.traverse !== 'function') return false;
+          bodyGroup.add(sceneObj);
+          sceneObj.updateMatrixWorld(true);
+          sceneObj.traverse((node) => {
+            node.visible = true;
+            if (node.isMesh) _registerMesh(node, url);
+          });
+          state.subsystems[_subsystemForUrl(url)].add(sceneObj);
+          state.loaded.add(url);
+          return true;
+        } catch (err) {
+          console.warn('[Lab] Falha ao carregar módulo anatómico:', url, err);
+          return false;
+        } finally {
+          state.loadingModels.delete(url);
+        }
+      })();
+      state.loadingModels.set(url, loadingTask);
+      return loadingTask;
     }
 
     function fitBodyGroupToPlatform() {
@@ -2237,6 +2270,7 @@ export default function render(root) {
 
     return () => {
       state.disposed = true;
+      document.body.classList.remove('criza-lab-active');
       unsubscribeLabVoice();
       if (state.chatSpeakingMessageId) voiceEngine.stopSpeaking();
       state.chatSpeakingMessageId = null;
